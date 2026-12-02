@@ -87,11 +87,20 @@ export type UpdateChapterInput = z.infer<typeof updateChapterBody>;
 export const NOVEL_SORTS = ["latest", "popular", "chapters"] as const;
 export type NovelSort = (typeof NOVEL_SORTS)[number];
 export const NOVELS_PAGE_SIZE = 12;
+export const NOVEL_SEARCH_MAX = 50;
 
 export const listNovelsQuery = z.object({
   sort: z.enum(NOVEL_SORTS).catch("latest"),
   genre: z.enum(GENRES).optional().catch(undefined),
   page: z.coerce.number().int().min(1).max(1000).catch(1),
+  /** 제목·소개·작가 닉네임 검색어. 비어 있으면 무시 */
+  q: z
+    .string()
+    .trim()
+    .max(NOVEL_SEARCH_MAX)
+    .optional()
+    .catch(undefined)
+    .transform((v) => v || undefined),
 });
 
 export const pageQuery = z.object({ page: z.coerce.number().int().min(1).max(1000).catch(1) });

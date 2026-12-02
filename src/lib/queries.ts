@@ -24,9 +24,10 @@ export const keys = {
   chapter: (id: string) => ["chapter", id] as const,
 };
 
-export function useNovels(params: { sort: NovelSort; genre?: Genre; page: number }) {
+export function useNovels(params: { sort: NovelSort; genre?: Genre; page: number; q?: string }) {
   const qs = new URLSearchParams({ sort: params.sort, page: String(params.page) });
   if (params.genre) qs.set("genre", params.genre);
+  if (params.q) qs.set("q", params.q);
   return useQuery({
     queryKey: keys.novels(params),
     queryFn: () => api<NovelList>(`/novels?${qs}`),

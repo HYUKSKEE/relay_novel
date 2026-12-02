@@ -26,9 +26,23 @@ const ORDER_BY: Record<NovelSort, string> = {
 
 export async function listNovels(
   db: Db,
-  { sort, genre, page, createdBy }: { sort: NovelSort; genre?: Genre; page: number; createdBy?: string },
+  {
+    sort,
+    genre,
+    page,
+    createdBy,
+    q,
+  }: { sort: NovelSort; genre?: Genre; page: number; createdBy?: string; q?: string },
 ): Promise<NovelList> {
-  const conds = [genre ? sql`n.genre = ${genre}` : null, createdBy ? sql`n.created_by = ${createdBy}` : null].filter(
+  // LIKE의 %, _ 는 글자 그대로 찾도록 ! 로 이스케이프
+  const pattern = q ? `%${q.replace(/[!%_]/g, "!$&")}%` : null;
+  const conds = [
+    genre ? sql`n.genre = ${genre}` : null,
+    createdBy ? sql`n.created_by = ${createdBy}` : null,
+    pattern
+      ? sql`(n.title LIKE ${pattern} ESCAPE '!' OR n.synopsis LIKE ${pattern} ESCAPE '!' OR u.nickname LIKE ${pattern} ESCAPE '!')`
+      : null,
+  ].filter(
     (c): c is NonNullable<typeof c> => c !== null,
   );
   const where = conds.length ? sql`WHERE ${sql.join(conds, sql` AND `)}` : sql``;
@@ -47,7 +61,7 @@ export async function listNovels(
       ${where}
       ORDER BY ${sql.raw(ORDER_BY[sort])}
       LIMIT ${NOVELS_PAGE_SIZE} OFFSET ${offset}`),
-    db.get<{ total: number }>(sql`SELECT COUNT(*) AS total FROM novels n ${where}`),
+    db.get<{ total: number }>(sql`SELECT COUNT(*) AS total FROM novels n JOIN "user" u ON u.id = n.created_by ${where}`),
   ]);
 
   const total = totalRow?.total ?? 0;

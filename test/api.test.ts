@@ -177,4 +177,28 @@ describe("목록", () => {
     expect(weird.status).toBe(200);
     expect(weird.json.page).toBe(1);
   });
+
+  it("검색: 제목·소개·작가 닉네임, %와 _는 글자 그대로", async () => {
+    const tag = crypto.randomUUID().slice(0, 8);
+    const t = await call("POST", "/novels", { cookie: alice.cookie, body: { ...newNovelBody, title: `검색제목${tag}` } });
+    const s = await call("POST", "/novels", { cookie: bob.cookie, body: { ...newNovelBody, title: "다른 이름", synopsis: `소개 속 ${tag}` } });
+    const pct = await call("POST", "/novels", { cookie: bob.cookie, body: { ...newNovelBody, title: `100%_${tag}` } });
+
+    const ids = async (q: string) =>
+      (await call("GET", `/novels?q=${encodeURIComponent(q)}`)).json.items.map((n: any) => n.id).sort();
+
+    expect(await ids(tag)).toEqual([t.json.novelId, s.json.novelId, pct.json.novelId].sort());
+    expect(await ids(`  검색제목${tag}  `)).toEqual([t.json.novelId]); // 앞뒤 공백 무시
+    expect(await ids(`%_${tag}`)).toEqual([pct.json.novelId]); // 와일드카드로 해석되지 않는다
+    expect(await ids(`0__${tag}`)).toEqual([]);
+
+    const nick: string = (await call("GET", "/me", { cookie: alice.cookie })).json.user.nickname;
+    const byNick = (await call("GET", `/novels?q=${encodeURIComponent(nick)}`)).json.items;
+    expect(byNick.some((n: any) => n.id === t.json.novelId)).toBe(true);
+    expect(byNick.some((n: any) => n.id === s.json.novelId)).toBe(false); // 밥의 소설은 안 나온다
+
+    const count = await call("GET", `/novels?q=${tag}`);
+    expect(count.json.total).toBe(3);
+    expect((await call("GET", "/novels?q=" + "가".repeat(60))).status).toBe(200); // 너무 길면 무시
+  });
 });
