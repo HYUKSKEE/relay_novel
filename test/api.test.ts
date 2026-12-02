@@ -129,6 +129,25 @@ describe("규칙이 API 응답 코드로 드러난다", () => {
     expect([locked.status, locked.json.code]).toEqual([409, "CHAPTER_LOCKED"]);
   });
 
+  it("갈래 마무리: 소설을 시작한 작가만 PUT/DELETE, 결말 뒤로는 409", async () => {
+    const { json } = await call("POST", "/novels", { cookie: alice.cookie, body: newNovelBody });
+    const { novelId, chapterId: root } = json;
+    const c1 = (await call("POST", `/novels/${novelId}/chapters`, { cookie: bob.cookie, body: { parentId: root, content: VALID } })).json.chapterId;
+
+    expect((await call("PUT", `/chapters/${c1}/ending`)).status).toBe(401);
+    const byBob = await call("PUT", `/chapters/${c1}/ending`, { cookie: bob.cookie });
+    expect([byBob.status, byBob.json.code]).toEqual([403, "NOT_NOVEL_OWNER"]);
+
+    const ended = await call("PUT", `/chapters/${c1}/ending`, { cookie: alice.cookie });
+    expect([ended.status, ended.json]).toEqual([200, { chapterId: c1, isEnding: true }]);
+    const blocked = await call("POST", `/novels/${novelId}/chapters`, { cookie: bob.cookie, body: { parentId: c1, content: VALID } });
+    expect([blocked.status, blocked.json.code]).toEqual([409, "BRANCH_ENDED"]);
+    expect((await call("GET", `/novels/${novelId}/tree`)).json.nodes.find((n: any) => n.id === c1).isEnding).toBe(true);
+
+    const undone = await call("DELETE", `/chapters/${c1}/ending`, { cookie: alice.cookie });
+    expect(undone.json.isEnding).toBe(false);
+  });
+
   it("잘못된 입력은 400 VALIDATION", async () => {
     const bad = await call("POST", "/novels", { cookie: alice.cookie, body: { ...newNovelBody, genre: "없는장르" } });
     expect([bad.status, bad.json.code]).toEqual([400, "VALIDATION"]);

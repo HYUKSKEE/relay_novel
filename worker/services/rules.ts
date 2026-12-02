@@ -35,6 +35,13 @@ export function assertParentInNovel<T extends ChapterLike>(
   }
 }
 
+/** 결말로 정해진 장 뒤에는 이어 쓸 수 없다 */
+export function assertNotEnded(parent: { endedAt: Date | null }) {
+  if (parent.endedAt) {
+    throw new ServiceError(409, "BRANCH_ENDED", "이 갈래는 결말이 지어져 더 이어 쓸 수 없습니다.");
+  }
+}
+
 /** depth는 클라이언트 값을 받지 않고 항상 부모 기준으로 계산 */
 export function nextDepth(parent: Pick<ChapterLike, "depth">): number {
   return parent.depth + 1;

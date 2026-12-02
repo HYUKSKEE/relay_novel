@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { ChapterView } from "@shared/api-types";
-import { useChapter, useDeleteChapter, useLike } from "../lib/queries";
+import { useChapter, useDeleteChapter, useLike, useSetEnding } from "../lib/queries";
 import { useSession } from "../lib/auth-client";
 import { chapterLabel, nickname, timeAgo } from "../lib/format";
 import AiBadge from "../components/AiBadge";
@@ -78,9 +78,19 @@ export default function ChapterPage() {
 
         <ChapterBody content={chapter.content} />
 
-        <p aria-hidden className="mt-10 text-center font-serif tracking-[0.6em] text-gold-500/70">
-          · · ·
-        </p>
+        {chapter.isEnding ? (
+          <div className="mt-12 space-y-2 text-center">
+            <div className="ornament mx-auto max-w-[12rem]" aria-hidden>
+              ❦
+            </div>
+            <p className="font-serif text-lg font-bold tracking-[0.5em] text-leather-600">끝</p>
+            <p className="text-xs text-ink-faint">이 갈래는 여기서 결말을 맺었어요</p>
+          </div>
+        ) : (
+          <p aria-hidden className="mt-10 text-center font-serif tracking-[0.6em] text-gold-500/70">
+            · · ·
+          </p>
+        )}
 
         <LikeButton data={data} />
 
@@ -97,7 +107,7 @@ export default function ChapterPage() {
               다음 장 →
             </Link>
           ) : (
-            <span className="text-xs text-ink-faint">이 갈래의 끝</span>
+            <span className="text-xs text-ink-faint">{chapter.isEnding ? "이 갈래의 결말" : "이 갈래의 끝"}</span>
           )}
         </nav>
       </Paper>
@@ -194,10 +204,27 @@ function PathTrail({ path }: { path: ChapterView["path"] }) {
 
 /** 이 장에서 갈라진 다른 이야기 + 이어쓰기/가지치기 */
 function Branches({ data }: { data: ChapterView }) {
-  const { children, nextChapterId, chapter } = data;
+  const { children, nextChapterId, chapter, novel } = data;
   const others = children.filter((c) => c.id !== nextChapterId);
   const [open, setOpen] = useState(false);
   const isEnd = children.length === 0;
+
+  if (chapter.isEnding) {
+    return (
+      <section className="space-y-4 rounded-md border border-gold-400/30 bg-night-900/70 p-5 text-center">
+        <div className="space-y-1">
+          <p className="font-serif text-lg text-gold-200">✦ 결말</p>
+          <p className="text-sm text-paper-400">
+            이야기를 시작한 작가가 이 장을 갈래의 결말로 정했어요. 이 뒤로는 이어 쓸 수 없어요.
+          </p>
+        </div>
+        <Link to={`/novels/${novel.id}?tab=map&focus=${chapter.id}`} className="btn btn-ghost w-full">
+          <BranchIcon className="size-4" /> 다른 갈래 둘러보기
+        </Link>
+        <EndingControl data={data} />
+      </section>
+    );
+  }
 
   return (
     <section className="space-y-4 rounded-md border border-gold-400/20 bg-night-900/70 p-5">
@@ -250,7 +277,40 @@ function Branches({ data }: { data: ChapterView }) {
         <p className="text-sm text-paper-400">이 장 뒤로는 아직 한 갈래뿐이에요. 다른 전개를 상상했다면 새 갈래를 쳐 보세요.</p>
       )}
       <ContinueButton data={data} label={isEnd ? "이어 쓰기" : "여기서 새 갈래 쓰기"} chapterId={chapter.id} />
+      <EndingControl data={data} />
     </section>
+  );
+}
+
+/** 갈래 마무리: 소설을 시작한 작가에게만 보인다 */
+function EndingControl({ data }: { data: ChapterView }) {
+  const { chapter, novel, permissions } = data;
+  const ending = useSetEnding(novel.id, chapter.id);
+  if (!permissions.canSetEnding) return null;
+
+  function onClick() {
+    const msg = chapter.isEnding
+      ? "결말을 되돌릴까요? 다시 누구나 이 장 뒤에 이어 쓸 수 있게 됩니다."
+      : "이 장을 이 갈래의 결말로 정할까요? 이 뒤로는 아무도 이어 쓸 수 없게 됩니다. (나중에 되돌릴 수 있어요)";
+    if (confirm(msg)) ending.mutate(!chapter.isEnding);
+  }
+
+  return (
+    <div className="border-t border-gold-400/15 pt-4 text-center">
+      {chapter.isEnding ? (
+        <button onClick={onClick} disabled={ending.isPending} className="link-gold text-sm">
+          결말 되돌리기
+        </button>
+      ) : (
+        <>
+          <button onClick={onClick} disabled={ending.isPending} className="btn btn-ghost w-full">
+            ❦ 이 장으로 갈래 마무리하기
+          </button>
+          <p className="mt-1.5 text-xs text-paper-400">이야기를 시작한 작가만 결말을 정할 수 있어요.</p>
+        </>
+      )}
+      {ending.error && <p className="mt-1 text-xs text-[#e39a8a]">{ending.error.message}</p>}
+    </div>
   );
 }
 

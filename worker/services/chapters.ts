@@ -9,6 +9,7 @@ import type { CreateChapterInput, CreateNovelInput, UpdateChapterInput } from ".
 import { ServiceError } from "./errors";
 import {
   assertCanModify,
+  assertNotEnded,
   assertParentInNovel,
   nextDepth,
   notificationTypeFor,
@@ -73,6 +74,7 @@ export async function createChapter(db: Db, userId: string, novelId: string, inp
 
   const parent = await db.select().from(chapters).where(eq(chapters.id, input.parentId)).get();
   assertParentInNovel(parent, novelId);
+  assertNotEnded(parent);
   const content = validateContent(input.content);
   const depth = nextDepth(parent);
   const siblingsBefore = await childCountOf(db, parent.id);
@@ -171,4 +173,37 @@ export async function deleteChapter(db: Db, userId: string, chapterId: string) {
     parentId: chapter.parentId,
     novelDeleted: chapter.parentId === null,
   };
+}
+
+/**
+ * 갈래 마무리: 소설을 시작한 작가만, 아직 뒤에 이어진 장이 없는 장을 결말로 정하거나 되돌린다.
+ * 결말인 장 뒤에는 아무도 이어 쓸 수 없다.
+ */
+export async function setEnding(db: Db, userId: string, chapterId: string, ended: boolean) {
+  const chapter = await getChapterOrThrow(db, chapterId);
+  const novel = await db
+    .select({ createdBy: novels.createdBy })
+    .from(novels)
+    .where(eq(novels.id, chapter.novelId))
+    .get();
+  if (novel?.createdBy !== userId) {
+    throw new ServiceError(403, "NOT_NOVEL_OWNER", "소설을 시작한 작가만 갈래의 결말을 정할 수 있습니다.");
+  }
+
+  if (!ended) {
+    await db.update(chapters).set({ endedAt: null }).where(eq(chapters.id, chapterId));
+    return { chapterId, isEnding: false };
+  }
+
+  // 검사와 수정 사이에 누가 이어 썼을 수 있으므로 조건을 UPDATE 자체에 건다 (이미 결말이면 시각 유지)
+  const updated = await db
+    .update(chapters)
+    .set({ endedAt: sql`COALESCE(${chapters.endedAt}, ${Date.now()})` })
+    .where(and(eq(chapters.id, chapterId), hasNoChildren(chapterId)))
+    .returning({ id: chapters.id })
+    .get();
+  if (!updated) {
+    throw new ServiceError(409, "CHAPTER_LOCKED", "이미 뒤에 이어진 장이 있어 결말로 정할 수 없습니다.");
+  }
+  return { chapterId, isEnding: true };
 }

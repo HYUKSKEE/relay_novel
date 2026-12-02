@@ -35,6 +35,13 @@ function edgePath(p: Node, c: Node) {
 
 /** 끝 장에 달린 잎 (오른쪽으로) */
 const LEAF = "M0,0 C5,-7 14,-7 18,-1 C13,5 5,6 0,0 Z";
+/** 결말로 정해진 장에 달린 꽃 (다섯 꽃잎) */
+const BLOSSOM = Array.from({ length: 5 }, (_, i) => {
+  const a = (i * 72 - 90) * (Math.PI / 180);
+  const [x, y] = [Math.cos(a) * 4.2, Math.sin(a) * 4.2];
+  return `M${x.toFixed(2)},${y.toFixed(2)} m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0`;
+}).join(" ");
+const ENDING_COLOR = "#d98c6a";
 
 export default function BranchMap({ tree, focusId }: { tree: NovelTree; focusId?: string | null }) {
   const navigate = useNavigate();
@@ -120,7 +127,7 @@ export default function BranchMap({ tree, focusId }: { tree: NovelTree; focusId?
             const y = py(n);
             const inFocus = focusPath.has(n.id);
             const active = hoverId === n.id || focusId === n.id;
-            const label = `${chapterLabel(n.depth)}${n.title ? ` ${n.title}` : ""}, ${nickname(n.authorNickname)}, 좋아요 ${n.likeCount}`;
+            const label = `${chapterLabel(n.depth)}${n.title ? ` ${n.title}` : ""}, ${nickname(n.authorNickname)}, 좋아요 ${n.likeCount}${n.isEnding ? ", 결말" : ""}`;
             return (
               <g
                 key={n.id}
@@ -142,7 +149,13 @@ export default function BranchMap({ tree, focusId }: { tree: NovelTree; focusId?
               >
                 {/* 누르기 쉬운 투명 영역 */}
                 <circle cx={x} cy={y} r={16} fill="transparent" />
-                {n.isLeaf && (
+                {n.isEnding && (
+                  <g transform={`translate(${x + 17},${y - 3})`}>
+                    <path d={BLOSSOM} fill={ENDING_COLOR} fillOpacity={0.9} />
+                    <circle r={2.4} fill={COLOR.focus} />
+                  </g>
+                )}
+                {n.isLeaf && !n.isEnding && (
                   <path
                     d={LEAF}
                     transform={`translate(${x + 5},${y}) rotate(${n.row % 2 ? 18 : -22})`}
@@ -181,7 +194,7 @@ export default function BranchMap({ tree, focusId }: { tree: NovelTree; focusId?
             <p className="mt-0.5 text-xs text-paper-400">
               {nickname(hover.authorNickname)} · ♥ {hover.likeCount}
               {hover.isAiAssisted && " · ✦ AI 도움"}
-              {hover.isLeaf && " · 이 갈래의 끝"}
+              {hover.isEnding ? " · ✿ 결말" : hover.isLeaf && " · 이 갈래의 끝"}
             </p>
           </div>
         )}
@@ -205,6 +218,15 @@ export default function BranchMap({ tree, focusId }: { tree: NovelTree; focusId?
           </svg>
           이야기의 끝 (이어 쓸 수 있어요)
         </li>
+        {tree.nodes.some((n) => n.isEnding) && (
+          <li className="flex items-center gap-1.5">
+            <svg viewBox="-9 -9 18 18" className="h-3.5 w-3.5" aria-hidden>
+              <path d={BLOSSOM} fill={ENDING_COLOR} />
+              <circle r={2.4} fill={COLOR.focus} />
+            </svg>
+            결말
+          </li>
+        )}
       </ul>
     </div>
   );

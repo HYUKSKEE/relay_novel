@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { chapters, notifications, novels } from "../worker/db/schema";
-import { createChapter, createNovel, deleteChapter, updateChapter } from "../worker/services/chapters";
+import { createChapter, createNovel, deleteChapter, setEnding, updateChapter } from "../worker/services/chapters";
 import { getChapterPath, getChapterView, getNovelDetail } from "../worker/services/queries";
 import { ServiceError } from "../worker/services/errors";
 import { VALID, db, makeUser, text } from "./helpers";
@@ -249,12 +249,18 @@ describe("조회", () => {
     const asAnon = await getChapterView(db, root, null);
     expect(asAnon.nextChapterId).toBe(c1);
     expect(asAnon.children.map((c) => c.id)).toEqual([c1, side]); // 기본 가지가 먼저
-    expect(asAnon.permissions).toEqual({ canEdit: false, canDelete: false, continueBlockedReason: "LOGIN_REQUIRED" });
+    expect(asAnon.permissions).toEqual({
+      canEdit: false,
+      canDelete: false,
+      canSetEnding: false,
+      continueBlockedReason: "LOGIN_REQUIRED",
+    });
 
     const asAuthor = await getChapterView(db, root, A);
     expect(asAuthor.permissions).toEqual({
       canEdit: false, // 자식이 있어 고정
       canDelete: false,
+      canSetEnding: false, // 이미 이어진 장은 결말이 될 수 없다
       continueBlockedReason: null, // 작가 본인도 바로 이어 쓸 수 있다
     });
 
@@ -262,5 +268,53 @@ describe("조회", () => {
     expect(sideView.path.map((p) => p.id)).toEqual([root, side]);
     expect(sideView.permissions.canEdit).toBe(true);
     expect(sideView.nextChapterId).toBeNull();
+  });
+});
+
+describe("갈래 마무리 (결말)", () => {
+  it("소설을 시작한 작가가 끝 장을 결말로 정하면 아무도 이어 쓸 수 없다", async () => {
+    const { novelId, chapterId: root } = await createNovel(db, A, novelInput());
+    const { chapterId: c1 } = await createChapter(db, B, novelId, chapterInput(root));
+
+    expect(await setEnding(db, A, c1, true)).toEqual({ chapterId: c1, isEnding: true });
+    expect(await errorCode(createChapter(db, C, novelId, chapterInput(c1)))).toBe("409 BRANCH_ENDED");
+    expect(await errorCode(createChapter(db, A, novelId, chapterInput(c1)))).toBe("409 BRANCH_ENDED");
+
+    // 다른 곳에서 새 갈래는 계속 칠 수 있다
+    expect(await errorCode(createChapter(db, C, novelId, chapterInput(root)))).toBe("ok");
+
+    const view = await getChapterView(db, c1, C);
+    expect(view.chapter.isEnding).toBe(true);
+    expect(view.permissions.continueBlockedReason).toBe("ENDED");
+    expect(view.permissions.canSetEnding).toBe(false);
+    expect((await getChapterView(db, c1, A)).permissions.canSetEnding).toBe(true);
+
+    const detail = await getNovelDetail(db, novelId);
+    expect(detail.stats.endingCount).toBe(1);
+  });
+
+  it("결말을 되돌리면 다시 이어 쓸 수 있고, 두 번 정해도 같다", async () => {
+    const { novelId, chapterId: root } = await createNovel(db, A, novelInput());
+    const { chapterId: c1 } = await createChapter(db, B, novelId, chapterInput(root));
+    await setEnding(db, A, c1, true);
+    const first = (await getChapter(c1))?.endedAt;
+    await setEnding(db, A, c1, true);
+    expect((await getChapter(c1))?.endedAt).toEqual(first);
+
+    expect(await setEnding(db, A, c1, false)).toEqual({ chapterId: c1, isEnding: false });
+    expect(await errorCode(createChapter(db, C, novelId, chapterInput(c1)))).toBe("ok");
+  });
+
+  it("소설을 시작한 작가만, 뒤에 이어진 장이 없는 장만 결말로 정할 수 있다", async () => {
+    const { novelId, chapterId: root } = await createNovel(db, A, novelInput());
+    const { chapterId: c1 } = await createChapter(db, B, novelId, chapterInput(root));
+
+    expect(await errorCode(setEnding(db, B, c1, true))).toBe("403 NOT_NOVEL_OWNER"); // 장 작가여도 안 된다
+    expect(await errorCode(setEnding(db, A, root, true))).toBe("409 CHAPTER_LOCKED");
+    expect(await errorCode(setEnding(db, A, "없는-장", true))).toBe("404 CHAPTER_NOT_FOUND");
+
+    // 첫 장만 있는 소설은 첫 장이 바로 결말이 될 수 있다
+    const solo = await createNovel(db, A, novelInput("단편"));
+    expect(await errorCode(setEnding(db, A, solo.chapterId, true))).toBe("ok");
   });
 });

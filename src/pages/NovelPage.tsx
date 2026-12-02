@@ -63,10 +63,15 @@ export default function NovelPage() {
             )}
             {last && defaultBranch.length > 1 && (
               <Link to={`/chapters/${last.id}`} className="btn btn-outline flex-1">
-                마지막 장으로
+                {last.isEnding ? "결말로" : "마지막 장으로"}
               </Link>
             )}
           </div>
+          {stats.endingCount > 0 && (
+            <p className="-mt-4 text-center text-xs text-ink-soft">
+              ✦ 결말을 맺은 갈래 {stats.endingCount}개
+            </p>
+          )}
         </Paper>
       </div>
 
@@ -139,6 +144,9 @@ function TableOfContents({ branch }: { branch: NovelDetail["defaultBranch"] }) {
             </li>
           ))}
         </ol>
+        {branch.at(-1)?.isEnding && (
+          <p className="pt-3 text-center font-serif text-sm tracking-[0.5em] text-leather-600">— 끝 —</p>
+        )}
       </Paper>
     </div>
   );

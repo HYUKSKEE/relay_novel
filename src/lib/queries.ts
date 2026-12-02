@@ -5,6 +5,7 @@ import type {
   CreateChapterResult,
   CreateNovelResult,
   DeleteChapterResult,
+  EndingResult,
   LikeResult,
   MyChapterItem,
   NotificationItem,
@@ -103,6 +104,16 @@ export function useDeleteChapter(novelId: string, chapterId: string) {
       qc.removeQueries({ queryKey: keys.chapter(chapterId) });
       await invalidate(novelId, [r.parentId]);
     },
+  });
+}
+
+/** 갈래 마무리: 결말로 정하기 / 되돌리기 (소설을 시작한 작가만) */
+export function useSetEnding(novelId: string, chapterId: string) {
+  const invalidate = useInvalidateNovel();
+  return useMutation({
+    mutationFn: (ended: boolean) =>
+      api<EndingResult>(`/chapters/${chapterId}/ending`, { method: ended ? "PUT" : "DELETE" }),
+    onSuccess: () => invalidate(novelId, [chapterId]),
   });
 }
 

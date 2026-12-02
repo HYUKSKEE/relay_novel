@@ -152,6 +152,8 @@ export const chapters = sqliteTable(
       .default(false),
     /** 루트 = 0, 서버에서 부모.depth + 1로 계산 */
     depth: integer("depth").notNull().default(0),
+    /** 소설을 시작한 작가가 이 장을 갈래의 결말로 정한 시각. null이면 아직 이어 쓸 수 있다 */
+    endedAt: integer("ended_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

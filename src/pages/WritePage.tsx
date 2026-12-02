@@ -20,6 +20,18 @@ export default function WritePage() {
     return <Navigate to={`/login?next=${encodeURIComponent(`/chapters/${parentId}/write`)}`} replace />;
   }
 
+  if (data.permissions.continueBlockedReason === "ENDED") {
+    return (
+      <div className="mx-auto max-w-md space-y-4 pt-20 text-center">
+        <p className="font-serif text-xl text-paper-100">이 갈래는 결말을 맺었어요</p>
+        <p className="text-sm text-paper-400">결말로 정해진 장 뒤에는 이어 쓸 수 없어요. 앞 장에서 새 갈래를 쳐 보세요.</p>
+        <Link to={`/chapters/${parentId}`} className="btn btn-outline">
+          ← 결말 장으로
+        </Link>
+      </div>
+    );
+  }
+
   const isBranch = data.chapter.childCount > 0;
 
   return (

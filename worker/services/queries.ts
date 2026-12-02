@@ -67,20 +67,22 @@ export type TreeNodeRow = TreeNode & {
   authorId: string;
   authorNickname: string | null;
   isAiAssisted: boolean;
+  isEnding: boolean;
 };
 
 /** 소설의 모든 장 메타데이터 (본문 제외) + 장별 좋아요 수 */
 export async function loadTree(db: Db, novelId: string): Promise<TreeNodeRow[]> {
-  const rows = await db.all<Omit<TreeNodeRow, "isAiAssisted"> & { isAiAssisted: number }>(sql`
+  const rows = await db.all<Omit<TreeNodeRow, "isAiAssisted" | "isEnding"> & { isAiAssisted: number; isEnding: number }>(sql`
     SELECT c.id, c.parent_id AS parentId, c.depth, c.title, c.author_id AS authorId,
            u.nickname AS authorNickname, c.is_ai_assisted AS isAiAssisted,
+           c.ended_at IS NOT NULL AS isEnding,
            c.created_at AS createdAt,
            (SELECT COUNT(*) FROM likes l WHERE l.chapter_id = c.id) AS likeCount
     FROM chapters c
     JOIN "user" u ON u.id = c.author_id
     WHERE c.novel_id = ${novelId}
     ORDER BY c.depth, c.created_at`);
-  return rows.map((r) => ({ ...r, isAiAssisted: toBool(r.isAiAssisted) }));
+  return rows.map((r) => ({ ...r, isAiAssisted: toBool(r.isAiAssisted), isEnding: toBool(r.isEnding) }));
 }
 
 const nodeSummary = (n: TreeNodeRow) => ({
@@ -89,6 +91,7 @@ const nodeSummary = (n: TreeNodeRow) => ({
   depth: n.depth,
   authorNickname: n.authorNickname,
   isAiAssisted: n.isAiAssisted,
+  isEnding: n.isEnding,
 });
 
 /* ---------------- 가지 경로 (WITH RECURSIVE) ---------------- */
@@ -101,6 +104,7 @@ export type PathEntry = {
   authorId: string;
   authorNickname: string | null;
   isAiAssisted: boolean;
+  isEnding: boolean;
   content?: string;
 };
 
@@ -114,19 +118,20 @@ export async function getChapterPath(
   { includeContent = false } = {},
 ): Promise<PathEntry[]> {
   const contentCol = includeContent ? sql`, c.content AS content` : sql``;
-  const rows = await db.all<Omit<PathEntry, "isAiAssisted"> & { isAiAssisted: number }>(sql`
+  const rows = await db.all<Omit<PathEntry, "isAiAssisted" | "isEnding"> & { isAiAssisted: number; isEnding: number }>(sql`
     WITH RECURSIVE path(id, parent_id) AS (
       SELECT id, parent_id FROM chapters WHERE id = ${chapterId}
       UNION ALL
       SELECT c.id, c.parent_id FROM chapters c JOIN path p ON c.id = p.parent_id
     )
     SELECT c.id, c.parent_id AS parentId, c.title, c.depth, c.author_id AS authorId,
-           u.nickname AS authorNickname, c.is_ai_assisted AS isAiAssisted ${contentCol}
+           u.nickname AS authorNickname, c.is_ai_assisted AS isAiAssisted,
+           c.ended_at IS NOT NULL AS isEnding ${contentCol}
     FROM path
     JOIN chapters c ON c.id = path.id
     JOIN "user" u ON u.id = c.author_id
     ORDER BY c.depth`);
-  return rows.map((r) => ({ ...r, isAiAssisted: toBool(r.isAiAssisted) }));
+  return rows.map((r) => ({ ...r, isAiAssisted: toBool(r.isAiAssisted), isEnding: toBool(r.isEnding) }));
 }
 
 /* ---------------- 소설 상세 ---------------- */
@@ -158,6 +163,7 @@ export async function getNovelDetail(db: Db, novelId: string): Promise<NovelDeta
     stats: {
       chapterCount: tree.length,
       branchCount: tree.filter((n) => !parentIds.has(n.id)).length, // leaf 수 = 이야기 수
+      endingCount: tree.filter((n) => n.isEnding).length,
       likeCount: tree.reduce((s, n) => s + n.likeCount, 0),
       authorCount: new Set(tree.map((n) => n.authorId)).size,
     },
@@ -188,6 +194,7 @@ export async function getChapterView(
     title: string | null;
     content: string;
     isAiAssisted: number;
+    isEnding: number;
     depth: number;
     createdAt: number;
     updatedAt: number;
@@ -196,7 +203,8 @@ export async function getChapterView(
     authorImage: string | null;
   }>(sql`
     SELECT c.id, c.novel_id AS novelId, c.parent_id AS parentId, c.title, c.content,
-           c.is_ai_assisted AS isAiAssisted, c.depth, c.created_at AS createdAt,
+           c.is_ai_assisted AS isAiAssisted, c.ended_at IS NOT NULL AS isEnding,
+           c.depth, c.created_at AS createdAt,
            c.updated_at AS updatedAt, c.author_id AS authorId,
            u.nickname AS authorNickname, u.image AS authorImage
     FROM chapters c JOIN "user" u ON u.id = c.author_id
@@ -224,12 +232,16 @@ export async function getChapterView(
   const isAuthor = viewerId === chapter.authorId;
   const locked = childNodes.length > 0;
 
-  const { authorId, authorNickname, authorImage, isAiAssisted, ...rest } = chapter;
+  const isEnding = toBool(chapter.isEnding);
+  const isNovelOwner = viewerId !== null && viewerId === novel?.createdBy;
+
+  const { authorId, authorNickname, authorImage, isAiAssisted, isEnding: _e, ...rest } = chapter;
   return {
     novel: novel!,
     chapter: {
       ...rest,
       isAiAssisted: toBool(isAiAssisted),
+      isEnding,
       author: { id: authorId, nickname: authorNickname, image: authorImage },
       likeCount,
       likedByMe: Boolean(liked),
@@ -245,8 +257,9 @@ export async function getChapterView(
     permissions: {
       canEdit: isAuthor && !locked,
       canDelete: isAuthor && !locked,
+      canSetEnding: isNovelOwner && (isEnding || !locked),
       /** null이면 이어쓰기 가능 */
-      continueBlockedReason: viewerId ? null : ("LOGIN_REQUIRED" as const),
+      continueBlockedReason: isEnding ? ("ENDED" as const) : viewerId ? null : ("LOGIN_REQUIRED" as const),
     },
   };
 }

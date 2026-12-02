@@ -30,6 +30,8 @@ export type ChapterSummary = {
   depth: number;
   authorNickname: string | null;
   isAiAssisted: boolean;
+  /** 소설을 시작한 작가가 이 장을 갈래의 결말로 정했다 */
+  isEnding: boolean;
 };
 
 export type NovelDetail = {
@@ -44,7 +46,7 @@ export type NovelDetail = {
   };
   rootChapterId: string | null;
   defaultBranch: ChapterSummary[];
-  stats: { chapterCount: number; branchCount: number; likeCount: number; authorCount: number };
+  stats: { chapterCount: number; branchCount: number; endingCount: number; likeCount: number; authorCount: number };
 };
 
 export type TreeNodeDTO = ChapterSummary & {
@@ -55,7 +57,8 @@ export type TreeNodeDTO = ChapterSummary & {
 
 export type NovelTree = { nodes: TreeNodeDTO[]; defaultBranchIds: string[] };
 
-export type ContinueBlockedReason = "LOGIN_REQUIRED";
+/** ENDED: 결말로 정해진 장 */
+export type ContinueBlockedReason = "LOGIN_REQUIRED" | "ENDED";
 
 export type ChapterView = {
   novel: { id: string; title: string; genre: Genre; synopsis: string | null; createdBy: string };
@@ -66,6 +69,7 @@ export type ChapterView = {
     title: string | null;
     content: string;
     isAiAssisted: boolean;
+    isEnding: boolean;
     depth: number;
     createdAt: number;
     updatedAt: number;
@@ -79,7 +83,13 @@ export type ChapterView = {
   /** nextChapterId가 맨 앞, 나머지는 "갈라진 다른 이야기" */
   children: (ChapterSummary & { likeCount: number; createdAt: number; preview: string })[];
   nextChapterId: string | null;
-  permissions: { canEdit: boolean; canDelete: boolean; continueBlockedReason: ContinueBlockedReason | null };
+  permissions: {
+    canEdit: boolean;
+    canDelete: boolean;
+    /** 소설을 시작한 작가이고, 결말로 정하거나(뒤에 이어진 장 없음) 되돌릴 수 있을 때 */
+    canSetEnding: boolean;
+    continueBlockedReason: ContinueBlockedReason | null;
+  };
 };
 
 export type CreateNovelResult = { novelId: string; chapterId: string };
@@ -91,6 +101,8 @@ export type StoryContextDTO = {
   novel: { title: string; genre: Genre; synopsis: string | null };
   chapters: { id: string; depth: number; title: string | null; authorNickname: string | null; content: string }[];
 };
+
+export type EndingResult = { chapterId: string; isEnding: boolean };
 
 export type LikeResult = { likeCount: number; likedByMe: boolean };
 
