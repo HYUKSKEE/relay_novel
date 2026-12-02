@@ -10,10 +10,14 @@ import ChapterBody from "../components/ChapterBody";
 import Paper from "../components/Paper";
 import { turn } from "../components/Layout";
 import { ErrorView, Loading } from "../components/Status";
+import { useDocumentTitle } from "../lib/title";
 
 export default function ChapterPage() {
   const { chapterId = "" } = useParams();
   const { data, isPending, error } = useChapter(chapterId);
+  useDocumentTitle(
+    data ? `${data.novel.title} ${data.chapter.depth + 1}장${data.chapter.title ? ` 「${data.chapter.title}」` : ""}` : null,
+  );
   const navigate = useNavigate();
 
   const prevId = data?.chapter.parentId ?? null;

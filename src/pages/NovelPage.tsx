@@ -7,6 +7,7 @@ import AiBadge from "../components/AiBadge";
 import BranchMap from "../components/BranchMap";
 import Paper from "../components/Paper";
 import { ErrorView, Loading } from "../components/Status";
+import { useDocumentTitle } from "../lib/title";
 
 type Tab = "toc" | "map";
 
@@ -16,6 +17,7 @@ export default function NovelPage() {
   const tab: Tab = params.get("tab") === "map" ? "map" : "toc";
   const focusId = params.get("focus");
   const { data, isPending, error } = useNovel(novelId);
+  useDocumentTitle(data?.novel.title);
 
   if (isPending) return <Loading />;
   if (error) return <ErrorView error={error} />;

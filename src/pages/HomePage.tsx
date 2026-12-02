@@ -7,6 +7,7 @@ import { useNovels } from "../lib/queries";
 import { nickname, timeAgo } from "../lib/format";
 import { COVER_COLORS } from "../lib/covers";
 import { ErrorView, Loading } from "../components/Status";
+import { useDocumentTitle } from "../lib/title";
 
 const SORT_LABELS: Record<NovelSort, string> = { latest: "최신순", popular: "인기순", chapters: "장 많은 순" };
 
@@ -20,6 +21,7 @@ export default function HomePage() {
     : undefined;
   const page = Math.max(1, Number(params.get("page")) || 1);
   const { data, isPending, error, isFetching } = useNovels({ sort, genre, page });
+  useDocumentTitle(null);
 
   /** 필터를 바꾸면 1페이지로 */
   const update = (patch: Record<string, string | undefined>) => {

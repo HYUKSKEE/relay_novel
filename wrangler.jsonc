@@ -6,10 +6,12 @@
   // Better Auth 등 Node API를 쓰는 라이브러리를 위해 필요
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
+    "binding": "ASSETS",
     // React Router SPA: 모르는 경로는 index.html로
     "not_found_handling": "single-page-application",
-    // /api/* 는 정적 파일보다 Worker가 먼저 처리
-    "run_worker_first": ["/api/*"]
+    // 빌드된 해시 파일(/assets/*)만 바로 내보내고, 나머지는 Worker가 먼저 받는다:
+    // /api/* 처리 + 페이지 HTML에 링크 미리보기(OG) 메타 채우기 (worker/pages.ts)
+    "run_worker_first": ["/*", "!/assets/*"]
   },
   "d1_databases": [
     {
