@@ -103,7 +103,7 @@ describe("클라이언트가 보낸 author_id / depth / novel_id는 무시", () 
 });
 
 describe("규칙이 API 응답 코드로 드러난다", () => {
-  it("분량·연속 작성·권한·고정", async () => {
+  it("분량·권한·연달아 쓰기·고정", async () => {
     const { json } = await call("POST", "/novels", { cookie: alice.cookie, body: newNovelBody });
     const { novelId, chapterId: root } = json;
 
@@ -113,19 +113,18 @@ describe("규칙이 API 응답 코드로 드러난다", () => {
     });
     expect([short.status, short.json.code]).toEqual([400, "CONTENT_LENGTH"]);
 
-    const consecutive = await call("POST", `/novels/${novelId}/chapters`, {
-      cookie: alice.cookie,
-      body: { parentId: root, content: VALID },
-    });
-    expect([consecutive.status, consecutive.json.code]).toEqual([403, "CONSECUTIVE_AUTHOR"]);
-
     const notMine = await call("PATCH", `/chapters/${root}`, { cookie: bob.cookie, body: { title: "탈취" } });
     expect([notMine.status, notMine.json.code]).toEqual([403, "NOT_AUTHOR"]);
 
     const mine = await call("PATCH", `/chapters/${root}`, { cookie: alice.cookie, body: { title: "고친 제목" } });
     expect(mine.status).toBe(200);
 
-    await call("POST", `/novels/${novelId}/chapters`, { cookie: bob.cookie, body: { parentId: root, content: VALID } });
+    // 내 장 뒤에 내가 이어 쓰기 허용 → 이어진 장이 생겼으니 첫 장은 고정된다
+    const consecutive = await call("POST", `/novels/${novelId}/chapters`, {
+      cookie: alice.cookie,
+      body: { parentId: root, content: VALID },
+    });
+    expect(consecutive.status).toBe(201);
     const locked = await call("DELETE", `/chapters/${root}`, { cookie: alice.cookie });
     expect([locked.status, locked.json.code]).toEqual([409, "CHAPTER_LOCKED"]);
   });

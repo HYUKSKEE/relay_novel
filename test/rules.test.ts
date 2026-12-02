@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   assertCanModify,
-  assertNotConsecutive,
   assertParentInNovel,
   nextDepth,
   notificationTypeFor,
@@ -69,15 +68,6 @@ describe("부모 장 검증", () => {
   it("depth = 부모.depth + 1", () => {
     expect(nextDepth(parent)).toBe(4);
     expect(nextDepth({ depth: 0 })).toBe(1);
-  });
-});
-
-describe("규칙 2: 연속 작성 금지", () => {
-  it("부모 작가와 같은 사람이면 403", () => {
-    expect(codeOf(() => assertNotConsecutive({ authorId: "a" }, "a"))).toBe("403 CONSECUTIVE_AUTHOR");
-  });
-  it("다른 사람이면 통과", () => {
-    expect(codeOf(() => assertNotConsecutive({ authorId: "a" }, "b"))).toBe("ok");
   });
 });
 

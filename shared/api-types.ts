@@ -55,7 +55,7 @@ export type TreeNodeDTO = ChapterSummary & {
 
 export type NovelTree = { nodes: TreeNodeDTO[]; defaultBranchIds: string[] };
 
-export type ContinueBlockedReason = "LOGIN_REQUIRED" | "CONSECUTIVE_AUTHOR";
+export type ContinueBlockedReason = "LOGIN_REQUIRED";
 
 export type ChapterView = {
   novel: { id: string; title: string; genre: Genre; synopsis: string | null; createdBy: string };

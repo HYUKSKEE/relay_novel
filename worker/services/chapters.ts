@@ -9,7 +9,6 @@ import type { CreateChapterInput, CreateNovelInput, UpdateChapterInput } from ".
 import { ServiceError } from "./errors";
 import {
   assertCanModify,
-  assertNotConsecutive,
   assertParentInNovel,
   nextDepth,
   notificationTypeFor,
@@ -74,30 +73,35 @@ export async function createChapter(db: Db, userId: string, novelId: string, inp
 
   const parent = await db.select().from(chapters).where(eq(chapters.id, input.parentId)).get();
   assertParentInNovel(parent, novelId);
-  assertNotConsecutive(parent, userId);
   const content = validateContent(input.content);
   const depth = nextDepth(parent);
   const siblingsBefore = await childCountOf(db, parent.id);
 
   const chapterId = crypto.randomUUID();
+  const insertChapter = db.insert(chapters).values({
+    id: chapterId,
+    novelId,
+    parentId: parent.id,
+    authorId: userId,
+    title: input.title,
+    content,
+    isAiAssisted: input.isAiAssisted,
+    depth,
+  });
   try {
-    await db.batch([
-      db.insert(chapters).values({
-        id: chapterId,
-        novelId,
-        parentId: parent.id,
-        authorId: userId,
-        title: input.title,
-        content,
-        isAiAssisted: input.isAiAssisted,
-        depth,
-      }),
-      db.insert(notifications).values({
-        userId: parent.authorId, // 연속 작성 금지 규칙상 항상 다른 사람
-        chapterId,
-        type: notificationTypeFor(siblingsBefore),
-      }),
-    ]);
+    // 내 장 뒤에 내가 이어 쓴 경우엔 나에게 알리지 않는다
+    if (parent.authorId === userId) {
+      await insertChapter;
+    } else {
+      await db.batch([
+        insertChapter,
+        db.insert(notifications).values({
+          userId: parent.authorId,
+          chapterId,
+          type: notificationTypeFor(siblingsBefore),
+        }),
+      ]);
+    }
   } catch (e) {
     // 검사 직후 부모가 삭제된 경우 (부모 작가가 동시에 삭제)
     if (isForeignKeyError(e)) {

@@ -246,11 +246,7 @@ export async function getChapterView(
       canEdit: isAuthor && !locked,
       canDelete: isAuthor && !locked,
       /** null이면 이어쓰기 가능 */
-      continueBlockedReason: !viewerId
-        ? ("LOGIN_REQUIRED" as const)
-        : isAuthor
-          ? ("CONSECUTIVE_AUTHOR" as const)
-          : null,
+      continueBlockedReason: viewerId ? null : ("LOGIN_REQUIRED" as const),
     },
   };
 }

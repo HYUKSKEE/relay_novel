@@ -264,13 +264,6 @@ function ContinueButton({ data, label, chapterId }: { data: ChapterView; label: 
       </Link>
     );
   }
-  if (reason === "CONSECUTIVE_AUTHOR") {
-    return (
-      <p className="rounded border border-paper-400/15 px-4 py-2.5 text-center text-sm text-paper-400">
-        내가 쓴 장 바로 뒤는 다른 작가가 이어 쓸 차례예요.
-      </p>
-    );
-  }
   return (
     <Link to={writeUrl} className="btn btn-primary w-full">
       ✒ {label}

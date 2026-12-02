@@ -62,9 +62,18 @@ describe("이어쓰기 / 가지치기", () => {
     expect(await getChapter(c2)).toMatchObject({ depth: 2, authorId: A, parentId: c1 });
   });
 
-  it("규칙 2: 부모 장을 쓴 사람은 바로 이어 쓸 수 없다", async () => {
+  it("내가 쓴 장 바로 뒤에도 이어 쓸 수 있다 (연달아 쓰기 허용)", async () => {
     const { novelId, chapterId: root } = await createNovel(db, A, novelInput());
-    expect(await errorCode(createChapter(db, A, novelId, chapterInput(root)))).toBe("403 CONSECUTIVE_AUTHOR");
+    const { chapterId: c1, depth } = await createChapter(db, A, novelId, chapterInput(root));
+    const { depth: d2 } = await createChapter(db, A, novelId, chapterInput(c1));
+    expect([depth, d2]).toEqual([1, 2]);
+    expect(await getChapter(c1)).toMatchObject({ authorId: A, parentId: root });
+  });
+
+  it("내 장 뒤에 내가 쓰면 나에게 알림이 가지 않는다", async () => {
+    const { novelId, chapterId: root } = await createNovel(db, A, novelInput());
+    await createChapter(db, A, novelId, chapterInput(root));
+    expect(await db.select().from(notifications).where(eq(notifications.userId, A)).all()).toHaveLength(0);
   });
 
   it("한 장 건너서는 같은 사람이 다시 쓸 수 있다 (A → B → A)", async () => {
@@ -246,7 +255,7 @@ describe("조회", () => {
     expect(asAuthor.permissions).toEqual({
       canEdit: false, // 자식이 있어 고정
       canDelete: false,
-      continueBlockedReason: "CONSECUTIVE_AUTHOR",
+      continueBlockedReason: null, // 작가 본인도 바로 이어 쓸 수 있다
     });
 
     const sideView = await getChapterView(db, side, C);

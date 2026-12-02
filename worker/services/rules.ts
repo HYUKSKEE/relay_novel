@@ -35,17 +35,6 @@ export function assertParentInNovel<T extends ChapterLike>(
   }
 }
 
-/** 규칙 2: 같은 가지에서 연달아 두 장 금지 (부모 작가 ≠ 새 작가) */
-export function assertNotConsecutive(parent: Pick<ChapterLike, "authorId">, userId: string) {
-  if (parent.authorId === userId) {
-    throw new ServiceError(
-      403,
-      "CONSECUTIVE_AUTHOR",
-      "바로 앞 장을 쓴 사람은 연달아 이어 쓸 수 없습니다. 다른 작가의 차례를 기다려 주세요.",
-    );
-  }
-}
-
 /** depth는 클라이언트 값을 받지 않고 항상 부모 기준으로 계산 */
 export function nextDepth(parent: Pick<ChapterLike, "depth">): number {
   return parent.depth + 1;

@@ -7,7 +7,6 @@ export type ServiceErrorCode =
   | "CHAPTER_NOT_FOUND"
   | "PARENT_NOT_FOUND"
   | "PARENT_NOVEL_MISMATCH"
-  | "CONSECUTIVE_AUTHOR"
   | "NOT_AUTHOR"
   | "CHAPTER_LOCKED"
   | "SELF_LIKE";
