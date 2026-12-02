@@ -42,6 +42,12 @@ export default function NewNovelPage() {
         heading="제 1 장"
         submitLabel="서재에 꽂기"
         extraValid={metaValid}
+        ai={{
+          parentId: null,
+          novel: metaValid
+            ? { title: meta.title.trim(), genre: meta.genre as Genre, synopsis: meta.synopsis.trim() || null }
+            : null,
+        }}
         busy={create.isPending}
         error={create.error instanceof ApiError ? create.error.message : create.error ? "등록하지 못했어요." : null}
         header={
@@ -82,13 +88,13 @@ export default function NewNovelPage() {
             />
           </fieldset>
         }
-        onSubmit={async ({ title, content }) => {
+        onSubmit={async ({ title, content, isAiAssisted }) => {
           try {
             const r = await create.mutateAsync({
               title: meta.title.trim(),
               genre: meta.genre as Genre,
               synopsis: meta.synopsis.trim() || null,
-              firstChapter: { title, content, isAiAssisted: false },
+              firstChapter: { title, content, isAiAssisted },
             });
             localStorage.removeItem(META_KEY);
             navigate(`/chapters/${r.chapterId}`, { state: turn("next") });

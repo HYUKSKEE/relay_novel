@@ -85,3 +85,9 @@ export type ChapterView = {
 export type CreateNovelResult = { novelId: string; chapterId: string };
 export type CreateChapterResult = { chapterId: string; depth: number };
 export type DeleteChapterResult = { novelId: string; parentId: string | null; novelDeleted: boolean };
+
+/** 프롬프트 만들기용: 루트 → 이 장까지 본문 포함 경로 */
+export type StoryContextDTO = {
+  novel: { title: string; genre: Genre; synopsis: string | null };
+  chapters: { id: string; depth: number; title: string | null; authorNickname: string | null; content: string }[];
+};

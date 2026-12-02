@@ -4,8 +4,11 @@
 export const CHAPTER_MIN_LENGTH = 1000;
 export const CHAPTER_MAX_LENGTH = 3000;
 
-/** 하루 AI 글쓰기 사용 한도 */
-export const AI_DAILY_LIMIT = 20;
+/** AI에게 주는 한 줄 방향 */
+export const AI_DIRECTION_MAX = 200;
+
+export const AI_MODES = ["draft", "polish", "ideas"] as const;
+export type AiMode = (typeof AI_MODES)[number];
 
 export const GENRES = [
   "fantasy",

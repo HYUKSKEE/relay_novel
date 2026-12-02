@@ -188,19 +188,6 @@ export const notifications = sqliteTable(
   (t) => [index("notifications_user_id_idx").on(t.userId, t.isRead, t.createdAt)],
 );
 
-/** 사용자별 일일 AI 사용 횟수 (date: 'YYYY-MM-DD', KST 기준) */
-export const aiUsage = sqliteTable(
-  "ai_usage",
-  {
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    date: text("date").notNull(),
-    count: integer("count").notNull().default(0),
-  },
-  (t) => [primaryKey({ columns: [t.userId, t.date] })],
-);
-
 export type User = typeof user.$inferSelect;
 export type Novel = typeof novels.$inferSelect;
 export type Chapter = typeof chapters.$inferSelect;

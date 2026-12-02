@@ -39,16 +39,24 @@ export default function EditChapterPage() {
       </header>
       <ChapterEditor
         draftKey={`edit:${chapterId}`}
-        initial={{ title: data.chapter.title ?? "", content: data.chapter.content }}
+        initial={{
+          title: data.chapter.title ?? "",
+          content: data.chapter.content,
+          aiAssisted: data.chapter.isAiAssisted,
+        }}
+        ai={{
+          parentId: data.chapter.parentId,
+          novel: data.chapter.parentId === null ? { ...data.novel } : undefined,
+        }}
         draftNotBefore={data.chapter.updatedAt}
         heading={`제 ${data.chapter.depth + 1} 장`}
         submitLabel="저장하기"
         busy={update.isPending}
         error={update.error instanceof ApiError ? update.error.message : update.error ? "저장하지 못했어요." : null}
         onCancel={() => navigate(back)}
-        onSubmit={async ({ title, content }) => {
+        onSubmit={async ({ title, content, isAiAssisted }) => {
           try {
-            await update.mutateAsync({ title, content });
+            await update.mutateAsync({ title, content, isAiAssisted });
             navigate(back);
             return true;
           } catch {

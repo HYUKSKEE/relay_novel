@@ -1,13 +1,15 @@
-import { useEffect, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { CHAPTER_MAX_LENGTH, CHAPTER_MIN_LENGTH } from "@shared/constants";
 import { CHAPTER_TITLE_MAX } from "@shared/validation";
 import { countChars } from "@shared/text";
 import { useDraft } from "../lib/draft";
 import Paper from "./Paper";
+import AiBadge from "./AiBadge";
+import AiPanel, { type AiContext } from "./AiPanel";
 
 type Props = {
   draftKey: string;
-  initial?: { title: string; content: string };
+  initial?: { title: string; content: string; aiAssisted?: boolean };
   /** 이 시각 이전에 저장된 임시본은 무시 (수정 화면: 서버 updatedAt) */
   draftNotBefore?: number;
   /** 원고지 위쪽에 표시할 장 번호 등 */
@@ -19,7 +21,9 @@ type Props = {
   header?: ReactNode;
   /** 추가 입력이 유효한지 */
   extraValid?: boolean;
-  onSubmit: (v: { title: string | null; content: string }) => Promise<boolean>;
+  /** AI 프롬프트 만들기 (없으면 패널을 숨김) */
+  ai?: AiContext;
+  onSubmit: (v: { title: string | null; content: string; isAiAssisted: boolean }) => Promise<boolean>;
   onCancel?: () => void;
 };
 
@@ -33,10 +37,17 @@ export default function ChapterEditor({
   error,
   header,
   extraValid = true,
+  ai,
   onSubmit,
   onCancel,
 }: Props) {
   const draft = useDraft(draftKey, initial, draftNotBefore);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  /** 다듬기 범위: 실행 시점에 textarea의 선택 영역을 직접 읽는다 (포커스를 잃어도 유지됨) */
+  const getSelection = () => {
+    const el = textareaRef.current;
+    return el ? { start: el.selectionStart, end: el.selectionEnd } : { start: 0, end: 0 };
+  };
   const n = countChars(draft.content);
   const tooShort = n < CHAPTER_MIN_LENGTH;
   const tooLong = n > CHAPTER_MAX_LENGTH;
@@ -54,7 +65,11 @@ export default function ChapterEditor({
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!valid || busy) return;
-    const ok = await onSubmit({ title: draft.title.trim() || null, content: draft.content });
+    const ok = await onSubmit({
+      title: draft.title.trim() || null,
+      content: draft.content,
+      isAiAssisted: draft.aiAssisted,
+    });
     if (ok) draft.clear();
   }
 
@@ -67,6 +82,15 @@ export default function ChapterEditor({
             처음부터 쓰기
           </button>
         </p>
+      )}
+
+      {ai && (
+        <AiPanel
+          ctx={ai}
+          content={draft.content}
+          getSelection={getSelection}
+          onAiUsed={() => draft.setAiAssisted(true)}
+        />
       )}
 
       <Paper className="space-y-5">
@@ -86,6 +110,7 @@ export default function ChapterEditor({
         <textarea
           value={draft.content}
           onChange={(e) => draft.setContent(e.target.value)}
+          ref={textareaRef}
           aria-label="본문"
           placeholder={`이야기를 이어 써 주세요.\n공백 포함 ${CHAPTER_MIN_LENGTH.toLocaleString()}~${CHAPTER_MAX_LENGTH.toLocaleString()}자, 빈 줄로 단락을 나눌 수 있어요.`}
           className="chapter-body block min-h-[60vh] w-full resize-y border-0 bg-transparent p-0 text-left placeholder:text-ink-faint/70 focus:outline-none focus-visible:outline-none"
@@ -96,6 +121,21 @@ export default function ChapterEditor({
       <div className="flex items-center justify-end text-xs text-paper-400/80">
         {draft.savedAt ? `임시저장됨 · ${new Date(draft.savedAt).toLocaleTimeString("ko")}` : "입력하면 이 기기에 임시저장돼요"}
       </div>
+
+      <label className="flex cursor-pointer items-start gap-2.5 rounded border border-gold-400/15 px-3 py-2.5 text-sm text-paper-200">
+        <input
+          type="checkbox"
+          checked={draft.aiAssisted}
+          onChange={(e) => draft.setAiAssisted(e.target.checked)}
+          className="mt-0.5 size-4 accent-[#c9a227]"
+        />
+        <span className="flex-1">
+          AI 도움을 받아 쓴 장이에요
+          <span className="mt-0.5 block text-xs text-paper-400">
+            AI가 쓴 초안이나 다듬은 문장을 썼다면 체크해 주세요. 본문 옆에 <AiBadge onDark /> 표시가 붙어요.
+          </span>
+        </span>
+      </label>
 
       {error && (
         <p role="alert" className="rounded border border-danger/50 bg-danger/15 px-3 py-2 text-sm text-[#f0b4a8]">

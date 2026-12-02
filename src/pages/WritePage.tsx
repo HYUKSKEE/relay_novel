@@ -48,11 +48,12 @@ export default function WritePage() {
             draftKey={`continue:${parentId}`}
             heading={`제 ${data.chapter.depth + 2} 장`}
             submitLabel="이 장 등록하기"
+            ai={{ parentId }}
             busy={create.isPending}
             error={create.error instanceof ApiError ? create.error.message : create.error ? "등록하지 못했어요." : null}
-            onSubmit={async ({ title, content }) => {
+            onSubmit={async ({ title, content, isAiAssisted }) => {
               try {
-                const r = await create.mutateAsync({ parentId, title, content, isAiAssisted: false });
+                const r = await create.mutateAsync({ parentId, title, content, isAiAssisted });
                 navigate(`/chapters/${r.chapterId}`, { state: turn("next") });
                 return true;
               } catch {

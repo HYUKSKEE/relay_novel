@@ -5,11 +5,12 @@ import { ChevronDown } from "./Icons";
 
 /**
  * 쓰기 화면 옆에 띄우는 앞 이야기.
- * - 지금까지의 흐름: 경로상의 장 목록 (6단계에서 AI 요약으로 대체 예정)
+ * - 지금까지의 흐름: 경로상의 장 목록 (앞 장 원문은 각 장을 눌러 읽을 수 있음)
  * - 직전 장 원문
  */
 export default function WriteContext({ data }: { data: ChapterView }) {
   const earlier = data.path.slice(0, -1);
+
   const inner = (
     <div className="space-y-6">
       {earlier.length > 0 && (
@@ -17,10 +18,18 @@ export default function WriteContext({ data }: { data: ChapterView }) {
           <h3 className="mb-2 text-xs font-semibold tracking-[0.2em] text-leather-500">지금까지의 흐름</h3>
           <ol className="space-y-1 font-serif text-sm text-ink-soft">
             {earlier.map((p) => (
-              <li key={p.id} className="flex gap-2">
-                <span className="w-9 shrink-0 text-ink-faint">{chapterLabel(p.depth)}</span>
-                <span className="min-w-0 truncate">{p.title ?? "제목 없음"}</span>
-                <span className="ml-auto shrink-0 font-sans text-xs text-ink-faint">{nickname(p.authorNickname)}</span>
+              <li key={p.id}>
+                <a
+                  href={`/chapters/${p.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="새 탭에서 이 장 읽기"
+                  className="flex gap-2 rounded hover:bg-leather-500/[0.06]"
+                >
+                  <span className="w-9 shrink-0 text-ink-faint">{chapterLabel(p.depth)}</span>
+                  <span className="min-w-0 truncate">{p.title ?? "제목 없음"}</span>
+                  <span className="ml-auto shrink-0 font-sans text-xs text-ink-faint">{nickname(p.authorNickname)}</span>
+                </a>
               </li>
             ))}
           </ol>

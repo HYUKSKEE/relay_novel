@@ -4,7 +4,14 @@ import type { Db } from "../db/client";
 import type { Genre } from "../../shared/constants";
 import { NOVELS_PAGE_SIZE, type NovelSort } from "../../shared/validation";
 import { ServiceError } from "./errors";
-import type { ChapterView, NovelDetail, NovelList, NovelListItem, NovelTree } from "../../shared/api-types";
+import type {
+  ChapterView,
+  NovelDetail,
+  NovelList,
+  NovelListItem,
+  NovelTree,
+  StoryContextDTO,
+} from "../../shared/api-types";
 import { defaultBranch, defaultNextChild, type TreeNode } from "./tree";
 
 const toBool = (v: unknown) => v === 1 || v === true;
@@ -242,5 +249,25 @@ export async function getChapterView(
           ? ("CONSECUTIVE_AUTHOR" as const)
           : null,
     },
+  };
+}
+
+/* ---------------- 프롬프트용 이야기 맥락 ---------------- */
+
+export async function getStoryContext(db: Db, chapterId: string): Promise<StoryContextDTO> {
+  const path = await getChapterPath(db, chapterId, { includeContent: true });
+  if (path.length === 0) throw new ServiceError(404, "CHAPTER_NOT_FOUND", "장을 찾을 수 없습니다.");
+  const novel = await db.get<StoryContextDTO["novel"]>(sql`
+    SELECT n.title, n.genre, n.synopsis FROM novels n
+    JOIN chapters c ON c.novel_id = n.id WHERE c.id = ${chapterId}`);
+  return {
+    novel: novel!,
+    chapters: path.map((p) => ({
+      id: p.id,
+      depth: p.depth,
+      title: p.title,
+      authorNickname: p.authorNickname,
+      content: p.content ?? "",
+    })),
   };
 }
