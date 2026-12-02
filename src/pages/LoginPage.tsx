@@ -1,0 +1,72 @@
+import { useState, type FormEvent } from "react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
+import { signIn, useSession } from "../lib/auth-client";
+import { safeNext } from "../lib/api";
+import GoogleButton from "../components/GoogleButton";
+
+export default function LoginPage() {
+  const [params] = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const navigate = useNavigate();
+  const { data } = useSession();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (data?.user) return <Navigate to={next} replace />;
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const { error } = await signIn.email({ email, password });
+    setBusy(false);
+    if (error) {
+      setError(
+        error.code === "INVALID_EMAIL_OR_PASSWORD"
+          ? "이메일 또는 비밀번호가 올바르지 않습니다."
+          : (error.message ?? "로그인하지 못했습니다."),
+      );
+      return;
+    }
+    navigate(next, { replace: true });
+  }
+
+  return (
+    <section className="mx-auto max-w-sm space-y-4 py-8">
+      <h1 className="text-xl font-bold">로그인</h1>
+      <form onSubmit={onSubmit} className="space-y-3">
+        <input
+          type="email"
+          required
+          autoComplete="email"
+          placeholder="이메일"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="w-full rounded border px-3 py-2"
+        />
+        <input
+          type="password"
+          required
+          autoComplete="current-password"
+          placeholder="비밀번호"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="w-full rounded border px-3 py-2"
+        />
+        {error && <p className="text-sm text-red-600">{error}</p>}
+        <button disabled={busy} className="w-full rounded bg-black px-4 py-2 text-white disabled:opacity-50">
+          {busy ? "로그인 중…" : "로그인"}
+        </button>
+      </form>
+      <GoogleButton next={next} />
+      <p className="text-sm">
+        처음이신가요?{" "}
+        <Link to={`/signup?next=${encodeURIComponent(next)}`} className="underline">
+          회원가입
+        </Link>
+      </p>
+    </section>
+  );
+}
