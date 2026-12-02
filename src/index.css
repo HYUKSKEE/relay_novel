@@ -1,1 +1,13 @@
 @import "tailwindcss";
+
+/* 본문 기본 타이포 (5단계 디자인에서 다듬음) */
+.chapter-body {
+  font-family: ui-serif, Georgia, "Nanum Myeongjo", serif;
+  font-size: 18px;
+  line-height: 1.9;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.chapter-body p {
+  text-indent: 1em;
+}

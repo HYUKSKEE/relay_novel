@@ -4,6 +4,7 @@ import type { Db } from "../db/client";
 import type { Genre } from "../../shared/constants";
 import { NOVELS_PAGE_SIZE, type NovelSort } from "../../shared/validation";
 import { ServiceError } from "./errors";
+import type { ChapterView, NovelDetail, NovelList, NovelListItem, NovelTree } from "../../shared/api-types";
 import { defaultBranch, defaultNextChild, type TreeNode } from "./tree";
 
 const toBool = (v: unknown) => v === 1 || v === true;
@@ -16,27 +17,15 @@ const ORDER_BY: Record<NovelSort, string> = {
   chapters: "chapterCount DESC, n.created_at DESC",
 };
 
-type NovelListRow = {
-  id: string;
-  title: string;
-  synopsis: string | null;
-  genre: Genre;
-  createdAt: number;
-  authorNickname: string | null;
-  chapterCount: number;
-  likeCount: number;
-  lastChapterAt: number;
-};
-
 export async function listNovels(
   db: Db,
   { sort, genre, page }: { sort: NovelSort; genre?: Genre; page: number },
-) {
+): Promise<NovelList> {
   const where = genre ? sql`WHERE n.genre = ${genre}` : sql``;
   const offset = (page - 1) * NOVELS_PAGE_SIZE;
 
   const [items, totalRow] = await Promise.all([
-    db.all<NovelListRow>(sql`
+    db.all<NovelListItem>(sql`
       SELECT n.id, n.title, n.synopsis, n.genre, n.created_at AS createdAt,
              u.nickname AS authorNickname,
              (SELECT COUNT(*) FROM chapters c WHERE c.novel_id = n.id) AS chapterCount,
@@ -132,7 +121,7 @@ export async function getChapterPath(
 
 /* ---------------- 소설 상세 ---------------- */
 
-export async function getNovelDetail(db: Db, novelId: string) {
+export async function getNovelDetail(db: Db, novelId: string): Promise<NovelDetail> {
   const novel = await db.get<{
     id: string;
     title: string;
@@ -165,19 +154,23 @@ export async function getNovelDetail(db: Db, novelId: string) {
   };
 }
 
-export async function getNovelTree(db: Db, novelId: string) {
+export async function getNovelTree(db: Db, novelId: string): Promise<NovelTree> {
   const exists = await db.get(sql`SELECT 1 FROM novels WHERE id = ${novelId}`);
   if (!exists) throw new ServiceError(404, "NOVEL_NOT_FOUND", "소설을 찾을 수 없습니다.");
   const nodes = await loadTree(db, novelId);
   return {
-    nodes: nodes.map(({ authorId: _a, ...n }) => n),
+    nodes: nodes.map((n) => ({ ...nodeSummary(n), parentId: n.parentId, likeCount: n.likeCount, createdAt: n.createdAt })),
     defaultBranchIds: defaultBranch(nodes).map((n) => n.id),
   };
 }
 
 /* ---------------- 읽기 뷰 (한 장) ---------------- */
 
-export async function getChapterView(db: Db, chapterId: string, viewerId: string | null) {
+export async function getChapterView(
+  db: Db,
+  chapterId: string,
+  viewerId: string | null,
+): Promise<ChapterView> {
   const chapter = await db.get<{
     id: string;
     novelId: string;

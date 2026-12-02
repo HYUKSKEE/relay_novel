@@ -19,7 +19,7 @@ export default function Layout() {
   return (
     <div className="min-h-dvh">
       <header className="border-b">
-        <nav className="mx-auto flex max-w-3xl items-center justify-between p-4">
+        <nav className="mx-auto flex max-w-5xl items-center justify-between p-4">
           <Link to="/" className="text-lg font-bold">
             이어쓰기
           </Link>
@@ -50,7 +50,7 @@ export default function Layout() {
           </div>
         </nav>
       </header>
-      <main className="mx-auto max-w-3xl p-4">
+      <main className="mx-auto max-w-5xl p-4">
         <Outlet />
       </main>
     </div>
