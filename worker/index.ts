@@ -4,6 +4,9 @@ import { createDb } from "./db/client";
 import { createAuth } from "./auth";
 import { loadSession } from "./middleware/auth";
 import { meRoutes } from "./routes/me";
+import { novelRoutes } from "./routes/novels";
+import { chapterRoutes } from "./routes/chapters";
+import { ServiceError } from "./services/errors";
 import type { AppEnv } from "./app-env";
 
 export type { AppEnv } from "./app-env";
@@ -28,6 +31,8 @@ app.get("/config", (c) =>
 );
 
 app.route("/me", meRoutes);
+app.route("/novels", novelRoutes);
+app.route("/chapters", chapterRoutes);
 
 app.get("/health", async (c) => {
   const rows = await c
@@ -40,6 +45,9 @@ app.get("/health", async (c) => {
 
 app.notFound((c) => c.json({ error: "Not Found" }, 404));
 app.onError((err, c) => {
+  if (err instanceof ServiceError) {
+    return c.json({ error: err.message, code: err.code }, err.status);
+  }
   console.error(err);
   return c.json({ error: "Internal Server Error" }, 500);
 });
