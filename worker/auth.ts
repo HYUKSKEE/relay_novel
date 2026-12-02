@@ -36,8 +36,24 @@ export function createAuth(env: Env, db: Db) {
         nickname: { type: "string", required: false, input: false },
       },
     },
+    // 로그인·가입 시도 제한. D1에 저장해 여러 서버에 걸쳐 정확하게 센다.
+    // (Cloudflare Rate Limiting 바인딩은 서버별로 따로 세어 느슨하다 → 앞단 보조 장치로만 사용)
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      window: 60,
+      max: 60,
+      customRules: {
+        "/sign-in/email": { window: 60, max: 5 },
+        "/sign-up/email": { window: 60, max: 5 },
+        // 페이지마다 불리는 세션 확인은 제한하지 않는다 (매번 DB 쓰기를 만들지 않도록)
+        "/get-session": false,
+      },
+    },
     advanced: {
       database: { generateId: () => crypto.randomUUID() },
+      // Cloudflare가 넣어 주는 실제 접속 IP
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
     },
   });
 }

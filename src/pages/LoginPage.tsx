@@ -25,9 +25,11 @@ export default function LoginPage() {
     setBusy(false);
     if (error) {
       setError(
-        error.code === "INVALID_EMAIL_OR_PASSWORD"
-          ? "이메일 또는 비밀번호가 올바르지 않습니다."
-          : (error.message ?? "로그인하지 못했습니다."),
+        error.status === 429
+          ? "로그인 시도가 너무 많아요. 1분 뒤에 다시 시도해 주세요."
+          : error.code === "INVALID_EMAIL_OR_PASSWORD"
+            ? "이메일 또는 비밀번호가 올바르지 않습니다."
+            : (error.message ?? "로그인하지 못했습니다."),
       );
       return;
     }

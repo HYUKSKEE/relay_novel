@@ -98,6 +98,15 @@ export const verification = sqliteTable(
   (t) => [index("verification_identifier_idx").on(t.identifier)],
 );
 
+/** Better Auth 요청 제한 카운터 (로그인 무차별 대입 방지). key = IP + 경로 */
+export const rateLimit = sqliteTable("rate_limit", {
+  id: id(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  /** ms 타임스탬프 (Better Auth가 숫자로 다룸) */
+  lastRequest: integer("last_request").notNull(),
+});
+
 /* ------------------------------------------------------------------ */
 /* 서비스 테이블                                                        */
 /* ------------------------------------------------------------------ */

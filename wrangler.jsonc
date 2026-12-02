@@ -15,10 +15,22 @@
     {
       "binding": "DB",
       "database_name": "relay-novel-db",
-      // 8단계(배포)에서 `wrangler d1 create relay-novel-db` 결과 ID로 교체
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // 프로덕션 D1 (APAC)
+      "database_id": "936977d4-d226-429f-b0fb-1d424576bdb7",
       "migrations_dir": "migrations"
     }
   ],
+  // 남용 방지: Cloudflare Rate Limiting 바인딩 (period는 10 또는 60초만 가능)
+  "ratelimits": [
+    // 로그인·회원가입 시도: IP당 1분에 10번
+    { "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    // 소설·장 등록: 사용자당 1분에 10번 (사람이 1,000자 이상을 이보다 빨리 쓰긴 어렵다)
+    { "name": "WRITE_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
+  ],
+  // 서비스 주소. 로그인(Better Auth)의 baseURL·신뢰 출처로 쓰여서 실제 주소와 정확히 같아야 한다.
+  // 로컬 개발은 .dev.vars 값이 우선한다. 비밀값(BETTER_AUTH_SECRET 등)은 `wrangler secret put`으로.
+  "vars": {
+    "BETTER_AUTH_URL": "https://relay-novel.gin280833.workers.dev"
+  },
   "observability": { "enabled": true }
 }

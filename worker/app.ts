@@ -2,7 +2,9 @@ import { Hono } from "hono";
 import { sql } from "drizzle-orm";
 import { createDb } from "./db/client";
 import { createAuth } from "./auth";
+import { secureHeaders } from "hono/secure-headers";
 import { loadSession } from "./middleware/auth";
+import { authRateLimit } from "./middleware/rate-limit";
 import { meRoutes } from "./routes/me";
 import { novelRoutes } from "./routes/novels";
 import { chapterRoutes } from "./routes/chapters";
@@ -12,6 +14,9 @@ import type { AppEnv } from "./app-env";
 export function createApp() {
   const app = new Hono<AppEnv>().basePath("/api");
 
+  // API 응답 보안 헤더 (nosniff, frame 차단 등)
+  app.use("*", secureHeaders());
+
   app.use("*", async (c, next) => {
     const db = createDb(c.env.DB);
     c.set("db", db);
@@ -20,6 +25,7 @@ export function createApp() {
   });
 
   // Better Auth 엔드포인트 (/api/auth/sign-up/email, /api/auth/sign-in/social, ...)
+  app.use("/auth/*", authRateLimit);
   app.on(["GET", "POST"], "/auth/*", (c) => c.get("auth").handler(c.req.raw));
 
   app.use("*", loadSession);

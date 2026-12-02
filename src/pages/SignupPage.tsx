@@ -31,7 +31,9 @@ export default function SignupPage() {
     setBusy(false);
     if (error) {
       setError(
-        error.code === "USER_ALREADY_EXISTS" || error.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"
+        error.status === 429
+          ? "가입 시도가 너무 많아요. 1분 뒤에 다시 시도해 주세요."
+          : error.code === "USER_ALREADY_EXISTS" || error.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"
           ? "이미 가입된 이메일입니다."
           : (error.message ?? "가입하지 못했습니다."),
       );
