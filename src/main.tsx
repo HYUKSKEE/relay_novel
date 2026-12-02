@@ -18,6 +18,7 @@ import ChapterPage from "./pages/ChapterPage";
 import WritePage from "./pages/WritePage";
 import EditChapterPage from "./pages/EditChapterPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import MyPage from "./pages/MyPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -44,6 +45,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="chapters/:chapterId" element={<ChapterPage />} />
             <Route path="chapters/:chapterId/write" element={<RequireAuth><WritePage /></RequireAuth>} />
             <Route path="chapters/:chapterId/edit" element={<RequireAuth><EditChapterPage /></RequireAuth>} />
+            <Route path="me" element={<RequireAuth><MyPage /></RequireAuth>} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

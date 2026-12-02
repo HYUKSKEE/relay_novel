@@ -91,3 +91,36 @@ export type StoryContextDTO = {
   novel: { title: string; genre: Genre; synopsis: string | null };
   chapters: { id: string; depth: number; title: string | null; authorNickname: string | null; content: string }[];
 };
+
+export type LikeResult = { likeCount: number; likedByMe: boolean };
+
+export type NotificationItem = {
+  id: string;
+  type: "continued" | "branched";
+  isRead: boolean;
+  createdAt: number;
+  /** 새로 이어진 장 */
+  chapterId: string;
+  chapterDepth: number;
+  chapterTitle: string | null;
+  actorNickname: string | null;
+  /** 내가 쓴 장 (새 장의 부모) */
+  parentId: string;
+  parentTitle: string | null;
+  novelId: string;
+  novelTitle: string;
+};
+
+export type Paged<T> = { items: T[]; page: number; pageSize: number; total: number; totalPages: number };
+
+export type MyChapterItem = {
+  id: string;
+  depth: number;
+  title: string | null;
+  isAiAssisted: boolean;
+  createdAt: number;
+  novelId: string;
+  novelTitle: string;
+  likeCount: number;
+  childCount: number;
+};

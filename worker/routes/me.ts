@@ -1,7 +1,10 @@
 import { Hono } from "hono";
 import { and, eq, ne } from "drizzle-orm";
 import { requireAuth } from "../middleware/auth";
-import { setNicknameBody } from "../../shared/validation";
+import { markReadBody, pageQuery, setNicknameBody } from "../../shared/validation";
+import { parseJson, parseQuery } from "../lib/validate";
+import { listMyChapters, listNotifications, markRead, unreadCount } from "../services/me";
+import { listNovels } from "../services/queries";
 import { user as userTable } from "../db/schema";
 import type { AuthedEnv } from "../app-env";
 
@@ -47,4 +50,26 @@ export const meRoutes = new Hono<AuthedEnv>()
       throw e;
     }
     return c.json({ nickname });
-  });
+  })
+  .get("/notifications", async (c) =>
+    c.json(await listNotifications(c.get("db"), c.get("user").id, parseQuery(c, pageQuery).page)),
+  )
+  .get("/notifications/unread-count", async (c) =>
+    c.json({ unread: await unreadCount(c.get("db"), c.get("user").id) }),
+  )
+  .post("/notifications/read", async (c) => {
+    const { ids } = await parseJson(c, markReadBody);
+    return c.json(await markRead(c.get("db"), c.get("user").id, ids));
+  })
+  .get("/novels", async (c) =>
+    c.json(
+      await listNovels(c.get("db"), {
+        sort: "latest",
+        page: parseQuery(c, pageQuery).page,
+        createdBy: c.get("user").id,
+      }),
+    ),
+  )
+  .get("/chapters", async (c) =>
+    c.json(await listMyChapters(c.get("db"), c.get("user").id, parseQuery(c, pageQuery).page)),
+  );

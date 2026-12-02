@@ -93,3 +93,6 @@ export const listNovelsQuery = z.object({
   genre: z.enum(GENRES).optional().catch(undefined),
   page: z.coerce.number().int().min(1).max(1000).catch(1),
 });
+
+export const pageQuery = z.object({ page: z.coerce.number().int().min(1).max(1000).catch(1) });
+export const markReadBody = z.object({ ids: z.array(z.string().min(1)).max(100).optional() });

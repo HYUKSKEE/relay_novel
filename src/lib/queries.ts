@@ -5,7 +5,11 @@ import type {
   CreateChapterResult,
   CreateNovelResult,
   DeleteChapterResult,
+  LikeResult,
+  MyChapterItem,
+  NotificationItem,
   NovelDetail,
+  Paged,
   NovelList,
   NovelTree,
 } from "@shared/api-types";
@@ -99,5 +103,92 @@ export function useDeleteChapter(novelId: string, chapterId: string) {
       qc.removeQueries({ queryKey: keys.chapter(chapterId) });
       await invalidate(novelId, [r.parentId]);
     },
+  });
+}
+
+/* ---------------- 좋아요 ---------------- */
+
+/** 낙관적 업데이트: 누르는 즉시 화면에 반영하고, 실패하면 되돌린다 */
+export function useLike(novelId: string, chapterId: string) {
+  const qc = useQueryClient();
+  const key = keys.chapter(chapterId);
+  return useMutation({
+    mutationFn: (liked: boolean) =>
+      api<LikeResult>(`/chapters/${chapterId}/like`, { method: liked ? "PUT" : "DELETE" }),
+    onMutate: async (liked) => {
+      await qc.cancelQueries({ queryKey: key });
+      const prev = qc.getQueryData<ChapterView>(key);
+      if (prev) {
+        qc.setQueryData<ChapterView>(key, {
+          ...prev,
+          chapter: {
+            ...prev.chapter,
+            likedByMe: liked,
+            likeCount: prev.chapter.likeCount + (liked === prev.chapter.likedByMe ? 0 : liked ? 1 : -1),
+          },
+        });
+      }
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(key, ctx.prev);
+    },
+    onSuccess: (r) => {
+      qc.setQueryData<ChapterView>(key, (old) =>
+        old ? { ...old, chapter: { ...old.chapter, likeCount: r.likeCount, likedByMe: r.likedByMe } } : old,
+      );
+      // 좋아요는 기본 가지·목록 정렬을 바꿀 수 있다
+      void qc.invalidateQueries({ queryKey: keys.novel(novelId) });
+      void qc.invalidateQueries({ queryKey: keys.tree(novelId) });
+      void qc.invalidateQueries({ queryKey: ["novels"] });
+    },
+  });
+}
+
+/* ---------------- 마이페이지 / 알림 ---------------- */
+
+export function useUnreadCount(enabled: boolean) {
+  return useQuery({
+    queryKey: ["unread"],
+    queryFn: () => api<{ unread: number }>("/me/notifications/unread-count"),
+    enabled,
+    refetchInterval: 60_000,
+    staleTime: 15_000,
+  });
+}
+
+export function useNotifications(page: number) {
+  return useQuery({
+    queryKey: ["notifications", page],
+    queryFn: () => api<Paged<NotificationItem>>(`/me/notifications?page=${page}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useMarkRead() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids?: string[]) =>
+      api<{ unread: number }>("/me/notifications/read", { method: "POST", json: ids ? { ids } : {} }),
+    onSuccess: (r) => {
+      qc.setQueryData(["unread"], r);
+      void qc.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+}
+
+export function useMyNovels(page: number) {
+  return useQuery({
+    queryKey: ["my-novels", page],
+    queryFn: () => api<NovelList>(`/me/novels?page=${page}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useMyChapters(page: number) {
+  return useQuery({
+    queryKey: ["my-chapters", page],
+    queryFn: () => api<Paged<MyChapterItem>>(`/me/chapters?page=${page}`),
+    placeholderData: keepPreviousData,
   });
 }

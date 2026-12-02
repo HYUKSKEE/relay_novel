@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { ChapterView } from "@shared/api-types";
-import { useChapter, useDeleteChapter } from "../lib/queries";
+import { useChapter, useDeleteChapter, useLike } from "../lib/queries";
+import { useSession } from "../lib/auth-client";
 import { chapterLabel, nickname, timeAgo } from "../lib/format";
 import AiBadge from "../components/AiBadge";
-import { BranchIcon, ChevronDown } from "../components/Icons";
+import { BranchIcon, ChevronDown, HeartIcon } from "../components/Icons";
 import ChapterBody from "../components/ChapterBody";
 import Paper from "../components/Paper";
 import { turn } from "../components/Layout";
@@ -45,6 +46,12 @@ export default function ChapterPage() {
           《{novel.title}》
         </Link>
         <PathTrail path={data.path} />
+        <Link
+          to={`/novels/${novel.id}?tab=map&focus=${chapter.id}`}
+          className="inline-flex items-center gap-1 text-xs text-paper-400 hover:text-gold-200"
+        >
+          <BranchIcon className="size-3.5" /> 가지 지도에서 보기
+        </Link>
       </div>
 
       <Paper as="article" className="sm:px-14 sm:py-14">
@@ -71,6 +78,8 @@ export default function ChapterPage() {
           · · ·
         </p>
 
+        <LikeButton data={data} />
+
         <nav className="mt-8 flex items-center justify-between gap-2 border-t border-leather-500/20 pt-6">
           {prevId ? (
             <Link to={`/chapters/${prevId}`} state={turn("prev")} className="btn btn-outline">
@@ -91,6 +100,52 @@ export default function ChapterPage() {
 
       <Branches data={data} />
       <AuthorActions data={data} />
+    </div>
+  );
+}
+
+/** 좋아요: 비로그인은 로그인으로, 내 장은 개수만 */
+function LikeButton({ data }: { data: ChapterView }) {
+  const { chapter, novel } = data;
+  const { data: session } = useSession();
+  const like = useLike(novel.id, chapter.id);
+  const isMine = session?.user.id === chapter.author.id;
+  const base =
+    "mx-auto mt-6 flex w-fit items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors";
+
+  if (!session?.user) {
+    return (
+      <Link
+        to={`/login?next=${encodeURIComponent(`/chapters/${chapter.id}`)}`}
+        className={`${base} border-leather-500/30 text-ink-soft hover:border-leather-500`}
+      >
+        <HeartIcon className="size-4" /> 좋아요 {chapter.likeCount}
+      </Link>
+    );
+  }
+  if (isMine) {
+    return (
+      <p className={`${base} border-leather-500/15 text-ink-faint`} title="내가 쓴 장에는 좋아요를 누를 수 없어요">
+        <HeartIcon className="size-4" /> 좋아요 {chapter.likeCount}
+      </p>
+    );
+  }
+  return (
+    <div className="text-center">
+      <button
+        type="button"
+        aria-pressed={chapter.likedByMe}
+        onClick={() => like.mutate(!chapter.likedByMe)}
+        className={`${base} ${
+          chapter.likedByMe
+            ? "border-leather-500 bg-leather-500 text-paper-50"
+            : "border-leather-500/40 text-leather-600 hover:border-leather-500 hover:bg-leather-500/[0.07]"
+        }`}
+      >
+        <HeartIcon className="size-4" filled={chapter.likedByMe} />
+        {chapter.likedByMe ? "좋아요 취소" : "이 장이 좋아요"} · {chapter.likeCount}
+      </button>
+      {like.error && <p className="mt-1 text-xs text-danger">{like.error.message}</p>}
     </div>
   );
 }

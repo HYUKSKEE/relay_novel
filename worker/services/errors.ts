@@ -9,7 +9,8 @@ export type ServiceErrorCode =
   | "PARENT_NOVEL_MISMATCH"
   | "CONSECUTIVE_AUTHOR"
   | "NOT_AUTHOR"
-  | "CHAPTER_LOCKED";
+  | "CHAPTER_LOCKED"
+  | "SELF_LIKE";
 
 /** 서비스 규칙 위반. 라우트의 onError가 { error, code } JSON으로 바꾼다. */
 export class ServiceError extends Error {

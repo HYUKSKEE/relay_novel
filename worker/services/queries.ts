@@ -19,16 +19,19 @@ const toBool = (v: unknown) => v === 1 || v === true;
 /* ---------------- 소설 목록 ---------------- */
 
 const ORDER_BY: Record<NovelSort, string> = {
-  latest: "n.created_at DESC",
-  popular: "likeCount DESC, n.created_at DESC",
-  chapters: "chapterCount DESC, n.created_at DESC",
+  latest: "n.created_at DESC, n.rowid DESC",
+  popular: "likeCount DESC, n.created_at DESC, n.rowid DESC",
+  chapters: "chapterCount DESC, n.created_at DESC, n.rowid DESC",
 };
 
 export async function listNovels(
   db: Db,
-  { sort, genre, page }: { sort: NovelSort; genre?: Genre; page: number },
+  { sort, genre, page, createdBy }: { sort: NovelSort; genre?: Genre; page: number; createdBy?: string },
 ): Promise<NovelList> {
-  const where = genre ? sql`WHERE n.genre = ${genre}` : sql``;
+  const conds = [genre ? sql`n.genre = ${genre}` : null, createdBy ? sql`n.created_by = ${createdBy}` : null].filter(
+    (c): c is NonNullable<typeof c> => c !== null,
+  );
+  const where = conds.length ? sql`WHERE ${sql.join(conds, sql` AND `)}` : sql``;
   const offset = (page - 1) * NOVELS_PAGE_SIZE;
 
   const [items, totalRow] = await Promise.all([

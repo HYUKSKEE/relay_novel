@@ -5,6 +5,7 @@ import { parseJson } from "../lib/validate";
 import { updateChapterBody } from "../../shared/validation";
 import { deleteChapter, updateChapter } from "../services/chapters";
 import { getChapterView, getStoryContext } from "../services/queries";
+import { setLike } from "../services/likes";
 
 export const chapterRoutes = new Hono<AppEnv>()
   .get("/:id", async (c) =>
@@ -18,4 +19,11 @@ export const chapterRoutes = new Hono<AppEnv>()
   })
   .delete("/:id", requireAuth, async (c) =>
     c.json(await deleteChapter(c.get("db"), c.get("user").id, c.req.param("id"))),
+  )
+  // 좋아요 (멱등): PUT = 누르기, DELETE = 취소
+  .put("/:id/like", requireAuth, async (c) =>
+    c.json(await setLike(c.get("db"), c.get("user").id, c.req.param("id"), true)),
+  )
+  .delete("/:id/like", requireAuth, async (c) =>
+    c.json(await setLike(c.get("db"), c.get("user").id, c.req.param("id"), false)),
   );

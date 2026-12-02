@@ -14,10 +14,12 @@ const id = () =>
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID());
 
+// SQL 기본값은 초 단위라, 앱에서 넣을 땐 ms 단위 시각을 직접 넣는다 (최신순·먼저 쓴 순 정렬 정확도)
 const createdAt = () =>
   integer("created_at", { mode: "timestamp_ms" })
     .notNull()
-    .default(sql`(unixepoch() * 1000)`);
+    .default(sql`(unixepoch() * 1000)`)
+    .$defaultFn(() => new Date());
 
 const updatedAt = () =>
   integer("updated_at", { mode: "timestamp_ms" })
