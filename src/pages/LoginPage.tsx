@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { signIn, useSession } from "../lib/auth-client";
 import { safeNext } from "../lib/api";
 import GoogleButton from "../components/GoogleButton";
+import AuthCard, { FormError } from "../components/AuthCard";
 
 export default function LoginPage() {
   const [params] = useSearchParams();
@@ -34,8 +35,18 @@ export default function LoginPage() {
   }
 
   return (
-    <section className="mx-auto max-w-sm space-y-4 py-8">
-      <h1 className="text-xl font-bold">로그인</h1>
+    <AuthCard
+      title="다시 서재로"
+      subtitle="읽던 이야기를 이어 가세요."
+      footer={
+        <>
+          처음이신가요?{" "}
+          <Link to={`/signup?next=${encodeURIComponent(next)}`} className="link-gold">
+            회원가입
+          </Link>
+        </>
+      }
+    >
       <form onSubmit={onSubmit} className="space-y-3">
         <input
           type="email"
@@ -44,7 +55,7 @@ export default function LoginPage() {
           placeholder="이메일"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded border px-3 py-2"
+          className="field"
         />
         <input
           type="password"
@@ -53,20 +64,14 @@ export default function LoginPage() {
           placeholder="비밀번호"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded border px-3 py-2"
+          className="field"
         />
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        <button disabled={busy} className="w-full rounded bg-black px-4 py-2 text-white disabled:opacity-50">
+        {error && <FormError>{error}</FormError>}
+        <button disabled={busy} className="btn btn-primary w-full">
           {busy ? "로그인 중…" : "로그인"}
         </button>
       </form>
       <GoogleButton next={next} />
-      <p className="text-sm">
-        처음이신가요?{" "}
-        <Link to={`/signup?next=${encodeURIComponent(next)}`} className="underline">
-          회원가입
-        </Link>
-      </p>
-    </section>
+    </AuthCard>
   );
 }

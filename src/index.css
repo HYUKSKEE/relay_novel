@@ -1,13 +1,400 @@
 @import "tailwindcss";
 
-/* 본문 기본 타이포 (5단계 디자인에서 다듬음) */
+/* ------------------------------------------------------------------
+ * 콘셉트: 밤, 오래된 서재에서 책을 펼친 느낌
+ * - 바깥(서재): 아주 어두운 브라운 블랙 + 은은한 노이즈
+ * - 안쪽(책장): 따뜻한 미색 종이 + 종이 결 + 가장자리 비네팅
+ * - 포인트: 가죽 브라운, 바랜 금박
+ * ------------------------------------------------------------------ */
+
+@theme {
+  --color-night-950: #1a1410;
+  --color-night-900: #221a14;
+  --color-night-800: #2c221a;
+  --color-night-700: #3a2d22;
+  --color-night-600: #4b3a2c;
+
+  --color-paper-50: #f3e9d7;
+  --color-paper-100: #eee3cf;
+  --color-paper-200: #e8dcc4;
+  --color-paper-300: #dccbac;
+  --color-paper-400: #c8b38e;
+
+  --color-ink: #2b2118;
+  --color-ink-soft: #5e4c3a;
+  --color-ink-faint: #8a7660;
+
+  --color-leather-400: #a26c38;
+  --color-leather-500: #8b5a2b;
+  --color-leather-600: #744820;
+  --color-leather-700: #5a3716;
+
+  --color-gold-200: #e6cf7f;
+  --color-gold-300: #d9b84a;
+  --color-gold-400: #c9a227;
+  --color-gold-500: #a8861d;
+  --color-gold-600: #846914;
+
+  --color-danger: #a33a2a;
+
+  --font-sans:
+    "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo",
+    "Noto Sans KR", sans-serif;
+  --font-serif: "Noto Serif KR Variable", "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", serif;
+
+  --animate-page-in: page-in 420ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  --animate-turn-next: turn-next 460ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  --animate-turn-prev: turn-prev 460ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  /* 종이를 넘기는 느낌: 살짝 밀려 들어오며 나타남. 3D 회전은 쓰지 않는다. */
+  @keyframes turn-next {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+  @keyframes turn-prev {
+    from {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+  }
+}
+
+/* ---------------- 바탕 ---------------- */
+
+:root {
+  /* 회색조 노이즈 (feTurbulence) */
+  --tex-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* 가로로 길게 늘인 노이즈 = 종이 섬유 결 */
+  --tex-fiber: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.45' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.33 0 0 0 0 0.18 0 0 0 0.42 -0.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+
+html {
+  background-color: var(--color-night-950);
+}
+
+body {
+  min-height: 100dvh;
+  font-family: var(--font-sans);
+  color: var(--color-paper-200);
+  background:
+    radial-gradient(ellipse 120% 70% at 50% -10%, rgb(201 162 39 / 0.07), transparent 60%),
+    radial-gradient(ellipse at 50% 120%, rgb(0 0 0 / 0.5), transparent 60%),
+    var(--color-night-950);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 은은한 노이즈 (화면 고정, 클릭 통과) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--tex-grain);
+  opacity: 0.07;
+  mix-blend-mode: soft-light;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+::selection {
+  background: rgb(201 162 39 / 0.35);
+  color: inherit;
+}
+
+/* base 레이어에 둬야 유틸리티(focus-visible:outline-none 등)로 덮어쓸 수 있다 */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-gold-400);
+    outline-offset: 2px;
+  }
+}
+
+/* ---------------- 종이 ---------------- */
+
+@layer components {
+  /* 책장 한 면. 미색 + 섬유 결 + 미세 노이즈 + 가장자리 바램 */
+  .paper {
+    position: relative;
+    isolation: isolate;
+    color: var(--color-ink);
+    background-color: var(--color-paper-50);
+    background-image:
+      radial-gradient(ellipse 85% 75% at 50% 45%, transparent 55%, rgb(139 90 43 / 0.16) 100%),
+      var(--tex-fiber), var(--tex-grain);
+    background-size:
+      100% 100%,
+      400px 400px,
+      240px 240px;
+    background-blend-mode: normal, multiply, multiply;
+    box-shadow:
+      inset 0 0 60px rgb(120 80 35 / 0.12),
+      0 1px 0 rgb(255 255 255 / 0.04),
+      0 18px 40px -12px rgb(0 0 0 / 0.65),
+      0 4px 12px rgb(0 0 0 / 0.35);
+  }
+  /* 노이즈는 너무 진하지 않게 */
+  .paper::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: rgb(243 233 215 / 0.55);
+    border-radius: inherit;
+  }
+  /* 조금 더 바랜 종이 (쓰기 화면 옆 참고 자료 등) */
+  .paper-aged {
+    background-color: var(--color-paper-200);
+  }
+  .paper-aged::after {
+    background: rgb(232 220 196 / 0.5);
+  }
+
+  /* 장식 구분선: ── ❦ ── */
+  .ornament {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    color: var(--color-gold-500);
+    font-family: var(--font-serif);
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+  .ornament::before,
+  .ornament::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to var(--dir, right), transparent, currentColor);
+    opacity: 0.6;
+  }
+  .ornament::after {
+    --dir: left;
+  }
+
+  /* 가는 금박 구분선 */
+  .rule-gold {
+    height: 1px;
+    border: 0;
+    background: linear-gradient(to right, transparent, rgb(201 162 39 / 0.55), transparent);
+  }
+
+  /* ---- 버튼 ---- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0.55rem 1.1rem;
+    border-radius: 0.375rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    letter-spacing: -0.01em;
+    transition:
+      background-color 150ms,
+      border-color 150ms,
+      color 150ms,
+      transform 150ms,
+      box-shadow 150ms;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+  /* 가죽 표지 + 금박 테두리 */
+  .btn-primary {
+    color: var(--color-paper-50);
+    background: linear-gradient(to bottom, var(--color-leather-500), var(--color-leather-600));
+    border: 1px solid var(--color-gold-500);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      inset 0 0 0 1px rgb(0 0 0 / 0.15),
+      0 2px 6px rgb(0 0 0 / 0.3);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(to bottom, var(--color-leather-400), var(--color-leather-500));
+    border-color: var(--color-gold-400);
+  }
+  /* 어두운 바탕 위 보조 버튼 */
+  .btn-ghost {
+    color: var(--color-gold-300);
+    border: 1px solid rgb(201 162 39 / 0.45);
+    background: rgb(201 162 39 / 0.04);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    border-color: var(--color-gold-400);
+    background: rgb(201 162 39 / 0.1);
+  }
+  /* 종이 위 보조 버튼 */
+  .btn-outline {
+    color: var(--color-leather-600);
+    border: 1px solid rgb(139 90 43 / 0.45);
+    background: transparent;
+  }
+  .btn-outline:hover:not(:disabled) {
+    border-color: var(--color-leather-500);
+    background: rgb(139 90 43 / 0.07);
+  }
+
+  /* ---- 입력 (종이 위) ---- */
+  .field {
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    border-radius: 0.375rem;
+    color: var(--color-ink);
+    background: rgb(255 252 245 / 0.55);
+    border: 1px solid rgb(139 90 43 / 0.3);
+    transition:
+      border-color 150ms,
+      background-color 150ms,
+      box-shadow 150ms;
+  }
+  .field::placeholder {
+    color: var(--color-ink-faint);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--color-gold-500);
+    background: rgb(255 252 245 / 0.8);
+    box-shadow: 0 0 0 3px rgb(201 162 39 / 0.2);
+  }
+
+  /* ---- 링크 ---- */
+  .link {
+    color: var(--color-leather-600);
+    text-decoration: underline;
+    text-decoration-color: rgb(139 90 43 / 0.35);
+    text-underline-offset: 3px;
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+  .link-gold {
+    color: var(--color-gold-300);
+    text-decoration: underline;
+    text-decoration-color: rgb(201 162 39 / 0.35);
+    text-underline-offset: 3px;
+  }
+  .link-gold:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* ---------------- 하드커버 책 ---------------- */
+
+@layer components {
+  .book-cover {
+    position: relative;
+    overflow: hidden;
+    border-radius: 3px 6px 6px 3px;
+    background-color: var(--cover, var(--color-leather-600));
+    background-image:
+      /* 책등 쪽 접힘 그림자와 하이라이트 */
+      linear-gradient(
+        to right,
+        rgb(0 0 0 / 0.5) 0,
+        rgb(0 0 0 / 0.15) 5px,
+        rgb(255 255 255 / 0.1) 7px,
+        rgb(0 0 0 / 0.3) 11px,
+        transparent 18px
+      ),
+      /* 위에서 비추는 스탠드 불빛 */
+      radial-gradient(ellipse 120% 80% at 70% 0%, rgb(255 230 170 / 0.14), transparent 60%),
+      /* 가장자리 닳음 */
+      radial-gradient(ellipse at center, transparent 60%, rgb(0 0 0 / 0.35)),
+      /* 가죽 깊이 */
+      linear-gradient(rgb(20 12 6 / 0.28), rgb(20 12 6 / 0.28)),
+      var(--tex-grain);
+    background-size: auto, auto, auto, auto, 200px 200px;
+    background-blend-mode: normal, normal, normal, normal, soft-light;
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 0.35),
+      inset -2px 0 0 rgb(255 255 255 / 0.05),
+      0 10px 18px -6px rgb(0 0 0 / 0.7),
+      0 2px 4px rgb(0 0 0 / 0.5);
+    transition:
+      transform 260ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      box-shadow 260ms;
+  }
+  .group:hover .book-cover,
+  .group:focus-visible .book-cover {
+    transform: translateY(-6px);
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 0.35),
+      inset -2px 0 0 rgb(255 255 255 / 0.05),
+      0 22px 28px -10px rgb(0 0 0 / 0.8),
+      0 0 0 1px rgb(201 162 39 / 0.25);
+  }
+  /* 금박 테두리 */
+  .book-frame {
+    position: absolute;
+    inset: 0.6rem 0.6rem 0.6rem 1.35rem;
+    border: 1px solid rgb(201 162 39 / 0.45);
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 3px transparent, inset 0 0 0 4px rgb(201 162 39 / 0.18);
+    pointer-events: none;
+  }
+  .foil {
+    color: var(--color-gold-200);
+    text-shadow:
+      0 1px 0 rgb(0 0 0 / 0.55),
+      0 0 12px rgb(201 162 39 / 0.25);
+  }
+}
+
+/* ---------------- 본문 타이포 ---------------- */
+
 .chapter-body {
-  font-family: ui-serif, Georgia, "Nanum Myeongjo", serif;
+  font-family: var(--font-serif);
   font-size: 18px;
   line-height: 1.9;
+  color: var(--color-ink);
   word-break: keep-all;
   overflow-wrap: anywhere;
+  text-align: start;
+  hanging-punctuation: first;
 }
 .chapter-body p {
   text-indent: 1em;
+}
+.chapter-body br {
+  display: block;
+  content: "";
+  margin-top: 0.9em;
+}
+
+/* ---------------- 장 표시 ---------------- */
+
+/* 줄 수 제한 없는 스크롤 영역에 바랜 끝 처리 */
+.fade-bottom {
+  mask-image: linear-gradient(to bottom, black calc(100% - 2.5rem), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
 }

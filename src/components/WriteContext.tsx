@@ -1,6 +1,7 @@
 import type { ChapterView } from "@shared/api-types";
-import { chapterName, nickname } from "../lib/format";
+import { chapterLabel, chapterName, nickname } from "../lib/format";
 import ChapterBody from "./ChapterBody";
+import { ChevronDown } from "./Icons";
 
 /**
  * 쓰기 화면 옆에 띄우는 앞 이야기.
@@ -10,25 +11,28 @@ import ChapterBody from "./ChapterBody";
 export default function WriteContext({ data }: { data: ChapterView }) {
   const earlier = data.path.slice(0, -1);
   const inner = (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {earlier.length > 0 && (
         <section>
-          <h3 className="mb-1 text-sm font-semibold">지금까지의 흐름</h3>
-          <ol className="space-y-0.5 text-sm text-neutral-600">
+          <h3 className="mb-2 text-xs font-semibold tracking-[0.2em] text-leather-500">지금까지의 흐름</h3>
+          <ol className="space-y-1 font-serif text-sm text-ink-soft">
             {earlier.map((p) => (
-              <li key={p.id}>
-                {chapterName(p)} <span className="text-neutral-400">— {nickname(p.authorNickname)}</span>
+              <li key={p.id} className="flex gap-2">
+                <span className="w-9 shrink-0 text-ink-faint">{chapterLabel(p.depth)}</span>
+                <span className="min-w-0 truncate">{p.title ?? "제목 없음"}</span>
+                <span className="ml-auto shrink-0 font-sans text-xs text-ink-faint">{nickname(p.authorNickname)}</span>
               </li>
             ))}
           </ol>
         </section>
       )}
       <section>
-        <h3 className="mb-2 text-sm font-semibold">
-          직전 장 · {chapterName(data.chapter)}{" "}
-          <span className="font-normal text-neutral-500">— {nickname(data.chapter.author.nickname)}</span>
-        </h3>
-        <div className="text-[15px]">
+        <h3 className="mb-1 text-xs font-semibold tracking-[0.2em] text-leather-500">직전 장</h3>
+        <p className="mb-3 font-serif font-bold text-ink">
+          {chapterName(data.chapter)}{" "}
+          <span className="font-sans text-xs font-normal text-ink-faint">— {nickname(data.chapter.author.nickname)}</span>
+        </p>
+        <div className="[&_.chapter-body]:text-[15.5px] [&_.chapter-body]:leading-[1.85]">
           <ChapterBody content={data.chapter.content} />
         </div>
       </section>
@@ -38,12 +42,15 @@ export default function WriteContext({ data }: { data: ChapterView }) {
   return (
     <>
       {/* 모바일: 접이식 */}
-      <details className="rounded border p-3 lg:hidden">
-        <summary className="cursor-pointer text-sm font-semibold">앞 이야기 보기</summary>
-        <div className="mt-3 max-h-[60vh] overflow-y-auto">{inner}</div>
+      <details className="paper paper-aged group -mx-4 px-5 py-4 lg:hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between font-serif font-bold text-ink">
+          앞 이야기 보기
+          <ChevronDown className="size-5 text-leather-500 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="mt-4 max-h-[55vh] overflow-y-auto pr-1">{inner}</div>
       </details>
       {/* 데스크톱: 옆에 고정 */}
-      <aside className="hidden lg:sticky lg:top-4 lg:block lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:rounded lg:border lg:p-4">
+      <aside className="paper paper-aged hidden rounded-[3px] p-6 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
         {inner}
       </aside>
     </>

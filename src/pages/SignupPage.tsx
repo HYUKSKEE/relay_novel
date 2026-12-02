@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { signUp, useSession } from "../lib/auth-client";
 import { safeNext } from "../lib/api";
 import GoogleButton from "../components/GoogleButton";
+import AuthCard, { FormError } from "../components/AuthCard";
 
 const PASSWORD_MIN = 8;
 
@@ -40,8 +41,18 @@ export default function SignupPage() {
   }
 
   return (
-    <section className="mx-auto max-w-sm space-y-4 py-8">
-      <h1 className="text-xl font-bold">회원가입</h1>
+    <AuthCard
+      title="작가로 등록하기"
+      subtitle="가입하면 이야기를 이어 쓰고 새 갈래를 칠 수 있어요."
+      footer={
+        <>
+          이미 계정이 있나요?{" "}
+          <Link to={`/login?next=${encodeURIComponent(next)}`} className="link-gold">
+            로그인
+          </Link>
+        </>
+      }
+    >
       <form onSubmit={onSubmit} className="space-y-3">
         <input
           type="email"
@@ -50,7 +61,7 @@ export default function SignupPage() {
           placeholder="이메일"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded border px-3 py-2"
+          className="field"
         />
         <input
           type="password"
@@ -59,7 +70,7 @@ export default function SignupPage() {
           placeholder={`비밀번호 (${PASSWORD_MIN}자 이상)`}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded border px-3 py-2"
+          className="field"
         />
         <input
           type="password"
@@ -68,20 +79,14 @@ export default function SignupPage() {
           placeholder="비밀번호 확인"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
-          className="w-full rounded border px-3 py-2"
+          className="field"
         />
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        <button disabled={busy} className="w-full rounded bg-black px-4 py-2 text-white disabled:opacity-50">
+        {error && <FormError>{error}</FormError>}
+        <button disabled={busy} className="btn btn-primary w-full">
           {busy ? "가입 중…" : "가입하기"}
         </button>
       </form>
       <GoogleButton next={next} />
-      <p className="text-sm">
-        이미 계정이 있나요?{" "}
-        <Link to={`/login?next=${encodeURIComponent(next)}`} className="underline">
-          로그인
-        </Link>
-      </p>
-    </section>
+    </AuthCard>
   );
 }

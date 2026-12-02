@@ -2,9 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { ChapterView } from "@shared/api-types";
 import { useChapter, useDeleteChapter } from "../lib/queries";
-import { chapterLabel, chapterName, nickname, timeAgo } from "../lib/format";
+import { chapterLabel, nickname, timeAgo } from "../lib/format";
 import AiBadge from "../components/AiBadge";
+import { BranchIcon, ChevronDown } from "../components/Icons";
 import ChapterBody from "../components/ChapterBody";
+import Paper from "../components/Paper";
+import { turn } from "../components/Layout";
 import { ErrorView, Loading } from "../components/Status";
 
 export default function ChapterPage() {
@@ -24,8 +27,8 @@ export default function ChapterPage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && e.target.closest("input, textarea, [contenteditable]")) return;
-      if (e.key === "ArrowLeft" && prevId) navigate(`/chapters/${prevId}`);
-      if (e.key === "ArrowRight" && nextId) navigate(`/chapters/${nextId}`);
+      if (e.key === "ArrowLeft" && prevId) navigate(`/chapters/${prevId}`, { state: turn("prev") });
+      if (e.key === "ArrowRight" && nextId) navigate(`/chapters/${nextId}`, { state: turn("next") });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -36,74 +39,96 @@ export default function ChapterPage() {
 
   const { novel, chapter } = data;
   return (
-    <article className="mx-auto max-w-2xl space-y-6 py-4">
-      <header className="space-y-2">
-        <Link to={`/novels/${novel.id}`} className="text-sm text-neutral-500 hover:underline">
+    <div className="mx-auto max-w-[42rem] space-y-6 pt-6">
+      <div className="space-y-1.5 text-center">
+        <Link to={`/novels/${novel.id}`} className="font-serif text-sm text-gold-300/90 hover:text-gold-200">
           《{novel.title}》
         </Link>
         <PathTrail path={data.path} />
-        <h1 className="text-xl font-bold">{chapterName(chapter)}</h1>
-        <p className="flex items-center gap-2 text-sm text-neutral-500">
-          {nickname(chapter.author.nickname)} · {timeAgo(chapter.createdAt)}
-          {chapter.isAiAssisted && <AiBadge />}
+      </div>
+
+      <Paper as="article" className="sm:px-14 sm:py-14">
+        <header className="mb-8 space-y-3 text-center">
+          <p className="font-serif text-sm tracking-[0.35em] text-ink-faint">제 {chapter.depth + 1} 장</p>
+          {chapter.title && <h1 className="font-serif text-2xl leading-snug font-bold text-ink">{chapter.title}</h1>}
+          {!chapter.title && <h1 className="sr-only">{chapterLabel(chapter.depth)}</h1>}
+          <div className="ornament mx-auto max-w-[14rem]" aria-hidden>
+            ❦
+          </div>
+          <p className="flex items-center justify-center gap-2 text-[13px] text-ink-soft">
+            <span>
+              글 <strong className="font-semibold text-ink">{nickname(chapter.author.nickname)}</strong>
+            </span>
+            <span aria-hidden className="text-ink-faint">·</span>
+            <time dateTime={new Date(chapter.createdAt).toISOString()}>{timeAgo(chapter.createdAt)}</time>
+            {chapter.isAiAssisted && <AiBadge />}
+          </p>
+        </header>
+
+        <ChapterBody content={chapter.content} />
+
+        <p aria-hidden className="mt-10 text-center font-serif tracking-[0.6em] text-gold-500/70">
+          · · ·
         </p>
-      </header>
 
-      <ChapterBody content={chapter.content} />
+        <nav className="mt-8 flex items-center justify-between gap-2 border-t border-leather-500/20 pt-6">
+          {prevId ? (
+            <Link to={`/chapters/${prevId}`} state={turn("prev")} className="btn btn-outline">
+              ← 이전 장
+            </Link>
+          ) : (
+            <span className="text-xs text-ink-faint">첫 장</span>
+          )}
+          {nextId ? (
+            <Link to={`/chapters/${nextId}`} state={turn("next")} className="btn btn-primary">
+              다음 장 →
+            </Link>
+          ) : (
+            <span className="text-xs text-ink-faint">이 갈래의 끝</span>
+          )}
+        </nav>
+      </Paper>
 
-      <ChapterNav prevId={prevId} nextId={nextId} />
       <Branches data={data} />
       <AuthorActions data={data} />
-    </article>
+    </div>
   );
 }
 
 /** 지금 읽는 가지의 경로. 길면 앞부분은 접는다. */
 function PathTrail({ path }: { path: ChapterView["path"] }) {
   const [open, setOpen] = useState(false);
-  const MAX = 4;
+  const MAX = 5;
   const hidden = !open && path.length > MAX ? path.length - MAX : 0;
   const shown = path.slice(hidden);
   return (
-    <nav aria-label="지금 읽는 가지" className="flex flex-wrap items-center gap-1 text-xs text-neutral-500">
+    <nav
+      aria-label="지금 읽는 갈래"
+      className="flex flex-wrap items-center justify-center gap-1 text-xs text-paper-400"
+    >
       {hidden > 0 && (
-        <button onClick={() => setOpen(true)} className="underline">
+        <button onClick={() => setOpen(true)} className="hover:text-gold-200" title="앞 장 모두 보기">
           …{hidden}장
         </button>
       )}
       {shown.map((p, i) => (
         <span key={p.id} className="flex items-center gap-1">
-          {(i > 0 || hidden > 0) && <span aria-hidden>›</span>}
+          {(i > 0 || hidden > 0) && (
+            <span aria-hidden className="text-gold-500/50">
+              ›
+            </span>
+          )}
           {i === shown.length - 1 ? (
-            <span aria-current="page" className="font-semibold text-neutral-800">
+            <span aria-current="page" className="font-semibold text-gold-200">
               {chapterLabel(p.depth)}
             </span>
           ) : (
-            <Link to={`/chapters/${p.id}`} className="hover:underline">
+            <Link to={`/chapters/${p.id}`} state={turn("prev")} className="hover:text-gold-200">
               {chapterLabel(p.depth)}
             </Link>
           )}
         </span>
       ))}
-    </nav>
-  );
-}
-
-function ChapterNav({ prevId, nextId }: { prevId: string | null; nextId: string | null }) {
-  return (
-    <nav className="flex justify-between gap-2 border-t pt-4">
-      {prevId ? (
-        <Link to={`/chapters/${prevId}`} className="rounded border px-4 py-2">
-          ← 이전 장
-        </Link>
-      ) : (
-        <span />
-      )}
-      {nextId && (
-        <Link to={`/chapters/${nextId}`} className="rounded bg-black px-4 py-2 text-white">
-          다음 장 →
-        </Link>
-      )}
     </nav>
   );
 }
@@ -116,35 +141,54 @@ function Branches({ data }: { data: ChapterView }) {
   const isEnd = children.length === 0;
 
   return (
-    <section className="space-y-3 rounded border p-4">
+    <section className="space-y-4 rounded-md border border-gold-400/20 bg-night-900/70 p-5">
       {isEnd ? (
-        <p className="text-center text-neutral-700">이 갈래의 마지막 장이에요. 다음 이야기를 이어 써 주세요.</p>
+        <div className="space-y-1 text-center">
+          <p className="font-serif text-lg text-paper-100">이 갈래는 여기까지 쓰였어요</p>
+          <p className="text-sm text-paper-400">다음 장면을 이어 써 주세요.</p>
+        </div>
       ) : others.length > 0 ? (
-        <>
-          <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="w-full text-left">
-            이 장에서 갈라진 다른 이야기 <strong>{others.length}개</strong> {open ? "▴" : "▾"}
+        <div>
+          <button
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            className="flex w-full items-center justify-between gap-3 text-left"
+          >
+            <span className="flex items-center gap-2 text-paper-200">
+              <BranchIcon className="size-4 shrink-0 text-gold-400" />
+              이 장에서 갈라진 다른 이야기 <strong className="font-serif text-gold-200">{others.length}개</strong>
+            </span>
+            <ChevronDown className={`size-5 shrink-0 text-gold-400 transition-transform ${open ? "rotate-180" : ""}`} />
           </button>
           {open && (
-            <ul className="space-y-2">
+            <ul className="mt-4 space-y-2.5">
               {others.map((c) => (
                 <li key={c.id}>
-                  <Link to={`/chapters/${c.id}`} className="block rounded border p-3 hover:bg-neutral-50">
+                  <Link
+                    to={`/chapters/${c.id}`}
+                    state={turn("next")}
+                    className="paper paper-aged block rounded-[3px] px-4 py-3 transition-transform hover:-translate-y-0.5"
+                  >
                     <span className="flex items-center gap-2 text-sm">
-                      <strong>{chapterName(c)}</strong>
+                      <strong className="font-serif text-ink">
+                        {c.title ?? `${chapterLabel(c.depth)}의 다른 이야기`}
+                      </strong>
                       {c.isAiAssisted && <AiBadge />}
-                      <span className="ml-auto text-neutral-500">
+                      <span className="ml-auto shrink-0 text-xs text-ink-soft">
                         {nickname(c.authorNickname)} · ♥ {c.likeCount}
                       </span>
                     </span>
-                    <span className="mt-1 line-clamp-2 text-sm text-neutral-600">{c.preview}</span>
+                    <span className="mt-1.5 line-clamp-2 font-serif text-[13.5px] leading-relaxed text-ink-soft">
+                      {c.preview}
+                    </span>
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-        </>
+        </div>
       ) : (
-        <p className="text-sm text-neutral-500">이 장 뒤로는 아직 한 갈래뿐이에요.</p>
+        <p className="text-sm text-paper-400">이 장 뒤로는 아직 한 갈래뿐이에요. 다른 전개를 상상했다면 새 갈래를 쳐 보세요.</p>
       )}
       <ContinueButton data={data} label={isEnd ? "이어 쓰기" : "여기서 새 갈래 쓰기"} chapterId={chapter.id} />
     </section>
@@ -156,21 +200,21 @@ function ContinueButton({ data, label, chapterId }: { data: ChapterView; label: 
   const writeUrl = `/chapters/${chapterId}/write`;
   if (reason === "LOGIN_REQUIRED") {
     return (
-      <Link to={`/login?next=${encodeURIComponent(writeUrl)}`} className="block rounded border px-4 py-2 text-center">
+      <Link to={`/login?next=${encodeURIComponent(writeUrl)}`} className="btn btn-ghost w-full">
         로그인하고 {label}
       </Link>
     );
   }
   if (reason === "CONSECUTIVE_AUTHOR") {
     return (
-      <p className="rounded bg-neutral-100 px-4 py-2 text-center text-sm text-neutral-600">
+      <p className="rounded border border-paper-400/15 px-4 py-2.5 text-center text-sm text-paper-400">
         내가 쓴 장 바로 뒤는 다른 작가가 이어 쓸 차례예요.
       </p>
     );
   }
   return (
-    <Link to={writeUrl} className="block rounded bg-black px-4 py-2 text-center text-white">
-      {label}
+    <Link to={writeUrl} className="btn btn-primary w-full">
+      ✒ {label}
     </Link>
   );
 }
@@ -179,11 +223,8 @@ function AuthorActions({ data }: { data: ChapterView }) {
   const { chapter, permissions, novel } = data;
   const navigate = useNavigate();
   const del = useDeleteChapter(novel.id, chapter.id);
-  const isMine = permissions.canEdit || permissions.canDelete;
 
-  if (!isMine) {
-    return null;
-  }
+  if (!permissions.canEdit && !permissions.canDelete) return null;
   const isRoot = chapter.parentId === null;
 
   async function onDelete() {
@@ -192,19 +233,19 @@ function AuthorActions({ data }: { data: ChapterView }) {
       : "이 장을 삭제할까요? 되돌릴 수 없습니다.";
     if (!confirm(msg)) return;
     const r = await del.mutateAsync();
-    navigate(r.novelDeleted ? "/" : `/chapters/${r.parentId}`, { replace: true });
+    navigate(r.novelDeleted ? "/" : `/chapters/${r.parentId}`, { replace: true, state: turn("prev") });
   }
 
   return (
-    <div className="flex items-center justify-end gap-3 text-sm">
-      <span className="mr-auto text-neutral-500">누군가 이어 쓰기 전까지 고칠 수 있어요.</span>
-      <Link to={`/chapters/${chapter.id}/edit`} className="underline">
+    <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 text-sm">
+      <span className="mr-auto text-xs text-paper-400">누군가 이어 쓰기 전까지는 고칠 수 있어요.</span>
+      <Link to={`/chapters/${chapter.id}/edit`} className="link-gold">
         수정
       </Link>
-      <button onClick={onDelete} disabled={del.isPending} className="text-red-600 underline">
+      <button onClick={onDelete} disabled={del.isPending} className="text-[#e39a8a] underline underline-offset-[3px]">
         삭제
       </button>
-      {del.error && <span className="text-red-600">{del.error.message}</span>}
+      {del.error && <span className="w-full text-right text-[#e39a8a]">{del.error.message}</span>}
     </div>
   );
 }
