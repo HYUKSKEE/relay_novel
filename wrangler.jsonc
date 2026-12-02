@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "relay-novel",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  // Better Auth 등 Node API를 쓰는 라이브러리를 위해 필요
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    // React Router SPA: 모르는 경로는 index.html로
+    "not_found_handling": "single-page-application",
+    // /api/* 는 정적 파일보다 Worker가 먼저 처리
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "relay-novel-db",
+      // 8단계(배포)에서 `wrangler d1 create relay-novel-db` 결과 ID로 교체
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": { "enabled": true }
+}
