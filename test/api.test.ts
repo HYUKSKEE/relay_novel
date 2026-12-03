@@ -107,11 +107,11 @@ describe("규칙이 API 응답 코드로 드러난다", () => {
     const { json } = await call("POST", "/novels", { cookie: alice.cookie, body: newNovelBody });
     const { novelId, chapterId: root } = json;
 
-    const short = await call("POST", `/novels/${novelId}/chapters`, {
+    const long = await call("POST", `/novels/${novelId}/chapters`, {
       cookie: bob.cookie,
-      body: { parentId: root, content: text(500) },
+      body: { parentId: root, content: text(3001) },
     });
-    expect([short.status, short.json.code]).toEqual([400, "CONTENT_LENGTH"]);
+    expect([long.status, long.json.code]).toEqual([400, "CONTENT_LENGTH"]);
 
     const notMine = await call("PATCH", `/chapters/${root}`, { cookie: bob.cookie, body: { title: "탈취" } });
     expect([notMine.status, notMine.json.code]).toEqual([403, "NOT_AUTHOR"]);
@@ -127,6 +127,13 @@ describe("규칙이 API 응답 코드로 드러난다", () => {
     expect(consecutive.status).toBe(201);
     const locked = await call("DELETE", `/chapters/${root}`, { cookie: alice.cookie });
     expect([locked.status, locked.json.code]).toEqual([409, "CHAPTER_LOCKED"]);
+
+    // 최소 분량은 없다
+    const short = await call("POST", `/novels/${novelId}/chapters`, {
+      cookie: bob.cookie,
+      body: { parentId: root, content: "짧은 장도 된다." },
+    });
+    expect(short.status).toBe(201);
   });
 
   it("갈래 마무리: 소설을 시작한 작가만 PUT/DELETE, 결말 뒤로는 409", async () => {

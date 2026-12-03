@@ -20,10 +20,11 @@ function codeOf(fn: () => unknown) {
   return "ok";
 }
 
-describe("규칙 1: 분량 1,000~3,000자 (공백 포함)", () => {
+describe("규칙 1: 분량 3,000자 이하, 최소 분량 없음 (공백 포함)", () => {
   it.each([
-    [999, "400 CONTENT_LENGTH"],
-    [1000, "ok"],
+    [0, "400 CONTENT_LENGTH"],
+    [1, "ok"],
+    [999, "ok"],
     [3000, "ok"],
     [3001, "400 CONTENT_LENGTH"],
   ])("%i자 → %s", (n, expected) => {
@@ -36,9 +37,13 @@ describe("규칙 1: 분량 1,000~3,000자 (공백 포함)", () => {
     expect(countChars("가 ".repeat(500) + "가")).toBe(1001);
   });
 
-  it("앞뒤 공백·빈 줄만으로 분량을 채울 수 없다", () => {
-    const s = "\n".repeat(500) + text(999) + " ".repeat(500);
-    expect(codeOf(() => validateContent(s))).toBe("400 CONTENT_LENGTH");
+  it("공백·빈 줄만 있는 본문은 비어 있는 것으로 본다", () => {
+    expect(codeOf(() => validateContent("\n\n   \n"))).toBe("400 CONTENT_LENGTH");
+  });
+
+  it("앞뒤 공백·빈 줄은 3,000자에 세지 않는다", () => {
+    const s = "\n".repeat(500) + text(3000) + " ".repeat(500);
+    expect(codeOf(() => validateContent(s))).toBe("ok");
   });
 
   it("CRLF는 LF로 통일해서 센다", () => {

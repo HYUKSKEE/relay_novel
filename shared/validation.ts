@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CHAPTER_MAX_LENGTH, CHAPTER_MIN_LENGTH, GENRES } from "./constants";
+import { CHAPTER_MAX_LENGTH, GENRES } from "./constants";
 import { countChars } from "./text";
 
 /** 닉네임: 2~12자, 한글/영문/숫자/밑줄 */
@@ -25,10 +25,10 @@ export const contentSchema = z
   .refine(
     (s) => {
       const n = countChars(s);
-      return n >= CHAPTER_MIN_LENGTH && n <= CHAPTER_MAX_LENGTH;
+      return n > 0 && n <= CHAPTER_MAX_LENGTH;
     },
     {
-      message: `본문은 공백 포함 ${CHAPTER_MIN_LENGTH.toLocaleString()}~${CHAPTER_MAX_LENGTH.toLocaleString()}자여야 합니다.`,
+      message: `본문은 비어 있지 않고 공백 포함 ${CHAPTER_MAX_LENGTH.toLocaleString()}자 이하여야 합니다.`,
     },
   );
 

@@ -2,21 +2,24 @@
  * 장 작성/수정/삭제 규칙. DB를 모르는 순수 함수로 두어 규칙마다 단위 테스트한다.
  * 실제 흐름은 chapters.ts가 이 함수들을 순서대로 호출한다.
  */
-import { CHAPTER_MAX_LENGTH, CHAPTER_MIN_LENGTH } from "../../shared/constants";
+import { CHAPTER_MAX_LENGTH } from "../../shared/constants";
 import { countChars, normalizeContent } from "../../shared/text";
 import { ServiceError } from "./errors";
 
 type ChapterLike = { id: string; novelId: string; authorId: string; depth: number };
 
-/** 규칙 1: 분량 1,000~3,000자 (공백 포함). 정규화된 본문을 돌려준다. */
+/** 규칙 1: 분량은 공백 포함 3,000자 이하, 비어 있으면 안 된다. 정규화된 본문을 돌려준다. */
 export function validateContent(content: string): string {
   const normalized = normalizeContent(content);
   const n = countChars(normalized);
-  if (n < CHAPTER_MIN_LENGTH || n > CHAPTER_MAX_LENGTH) {
+  if (n === 0) {
+    throw new ServiceError(400, "CONTENT_LENGTH", "본문을 입력해 주세요.");
+  }
+  if (n > CHAPTER_MAX_LENGTH) {
     throw new ServiceError(
       400,
       "CONTENT_LENGTH",
-      `본문은 공백 포함 ${CHAPTER_MIN_LENGTH.toLocaleString()}~${CHAPTER_MAX_LENGTH.toLocaleString()}자여야 합니다. (현재 ${n.toLocaleString()}자)`,
+      `본문은 공백 포함 ${CHAPTER_MAX_LENGTH.toLocaleString()}자 이하여야 합니다. (현재 ${n.toLocaleString()}자)`,
     );
   }
   return normalized;

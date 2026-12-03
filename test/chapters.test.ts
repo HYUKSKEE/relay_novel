@@ -45,9 +45,9 @@ describe("소설 생성", () => {
     expect(novel?.createdBy).toBe(A);
   });
 
-  it("첫 장 분량이 부족하면 소설도 만들어지지 않는다", async () => {
+  it("첫 장 분량이 넘치면 소설도 만들어지지 않는다", async () => {
     const before = (await db.select().from(novels).all()).length;
-    const input = { ...novelInput(), firstChapter: { title: null, content: text(999), isAiAssisted: false } };
+    const input = { ...novelInput(), firstChapter: { title: null, content: text(3001), isAiAssisted: false } };
     expect(await errorCode(createNovel(db, A, input))).toBe("400 CONTENT_LENGTH");
     expect((await db.select().from(novels).all()).length).toBe(before);
   });
@@ -156,7 +156,9 @@ describe("규칙 5: 수정 / 삭제", () => {
 
   it("수정 시에도 분량 규칙을 지킨다", async () => {
     const { chapterId } = await createNovel(db, A, novelInput());
-    expect(await errorCode(updateChapter(db, A, chapterId, { content: text(10) }))).toBe("400 CONTENT_LENGTH");
+    expect(await errorCode(updateChapter(db, A, chapterId, { content: text(3001) }))).toBe("400 CONTENT_LENGTH");
+    expect(await errorCode(updateChapter(db, A, chapterId, { content: "  \n " }))).toBe("400 CONTENT_LENGTH");
+    expect(await errorCode(updateChapter(db, A, chapterId, { content: text(10) }))).toBe("ok"); // 짧아도 된다
   });
 
   it("남의 글은 수정·삭제할 수 없다", async () => {

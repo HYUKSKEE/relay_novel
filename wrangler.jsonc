@@ -26,7 +26,7 @@
   "ratelimits": [
     // 로그인·회원가입 시도: IP당 1분에 10번
     { "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
-    // 소설·장 등록: 사용자당 1분에 10번 (사람이 1,000자 이상을 이보다 빨리 쓰긴 어렵다)
+    // 소설·장 등록: 사용자당 1분에 10번 (사람이 직접 쓰면서 이보다 자주 올릴 일은 없다)
     { "name": "WRITE_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
   ],
   // 서비스 주소. 로그인(Better Auth)의 baseURL·신뢰 출처로 쓰여서 실제 주소와 정확히 같아야 한다.

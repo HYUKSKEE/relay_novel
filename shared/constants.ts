@@ -1,7 +1,6 @@
 // 클라이언트와 서버가 함께 쓰는 규칙 상수
 
-/** 한 장의 분량 (공백 포함 글자 수) */
-export const CHAPTER_MIN_LENGTH = 1000;
+/** 한 장의 최대 분량 (공백 포함 글자 수). 최소 분량은 없고 비어 있지만 않으면 된다 */
 export const CHAPTER_MAX_LENGTH = 3000;
 
 /** AI에게 주는 한 줄 방향 */

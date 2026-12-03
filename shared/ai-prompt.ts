@@ -2,7 +2,7 @@
  * 각자 쓰는 AI(ChatGPT·Claude·Gemini 등)에 붙여 넣을 프롬프트를 만든다. 순수 함수.
  * 서비스는 AI를 직접 호출하지 않는다.
  */
-import { CHAPTER_MAX_LENGTH, CHAPTER_MIN_LENGTH, GENRE_LABELS, type AiMode, type Genre } from "./constants";
+import { CHAPTER_MAX_LENGTH, GENRE_LABELS, type AiMode, type Genre } from "./constants";
 
 export type PromptNovel = { title: string; genre: Genre; synopsis?: string | null };
 export type PromptChapter = { depth: number; title: string | null; authorNickname?: string | null; content: string };
@@ -84,7 +84,7 @@ export function buildPrompt(input: PromptInput): string {
         ? "이 소설의 첫 장(제1장) 본문을 써 주세요. 다른 작가들이 이어 쓰고 싶어지도록 인물과 상황을 세우고, 다음 장으로 이어질 여지를 남겨 주세요."
         : `위 이야기에 바로 이어지는 제${nextNo}장 본문을 써 주세요. 직전 장이 끝난 지점에서 시작합니다.`,
       ...(dir ? [`- 원하는 방향: ${dir}`] : []),
-      `- 분량: 공백 포함 1,800~2,500자 (반드시 ${CHAPTER_MIN_LENGTH.toLocaleString()}자 이상 ${CHAPTER_MAX_LENGTH.toLocaleString()}자 이하)`,
+      `- 분량: 공백 포함 1,800~2,500자 정도 (반드시 ${CHAPTER_MAX_LENGTH.toLocaleString()}자 이하)`,
       "- 단락은 빈 줄로 나누고, 장 제목 없이 본문만 써 주세요.",
     ].join("\n");
   } else if (mode === "polish") {

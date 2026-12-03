@@ -16,7 +16,8 @@ describe("프롬프트 만들기", () => {
     expect(p).toContain("[제1장]\n1장 본문");
     expect(p).toContain("제3장 본문을 써 주세요");
     expect(p).toContain("원하는 방향: 사서의 정체가 드러나는 전개로");
-    expect(p).toMatch(/1,000자 이상 3,000자 이하/);
+    expect(p).toMatch(/3,000자 이하/);
+    expect(p).not.toMatch(/1,000자 이상/);
   });
 
   it("첫 장 초안: 앞 장 없이 첫 장을 요청한다", () => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
-import { CHAPTER_MAX_LENGTH, CHAPTER_MIN_LENGTH } from "@shared/constants";
+import { CHAPTER_MAX_LENGTH } from "@shared/constants";
 import { CHAPTER_TITLE_MAX } from "@shared/validation";
 import { countChars } from "@shared/text";
 import { useDraft } from "../lib/draft";
@@ -49,9 +49,9 @@ export default function ChapterEditor({
     return el ? { start: el.selectionStart, end: el.selectionEnd } : { start: 0, end: 0 };
   };
   const n = countChars(draft.content);
-  const tooShort = n < CHAPTER_MIN_LENGTH;
+  const empty = n === 0;
   const tooLong = n > CHAPTER_MAX_LENGTH;
-  const valid = !tooShort && !tooLong && extraValid;
+  const valid = !empty && !tooLong && extraValid;
   const dirty = draft.content !== initial.content || draft.title !== initial.title;
 
   // 저장 안 된 변경이 있으면 창 닫기 전에 확인 (임시저장은 되지만 실수 방지)
@@ -112,7 +112,7 @@ export default function ChapterEditor({
           onChange={(e) => draft.setContent(e.target.value)}
           ref={textareaRef}
           aria-label="본문"
-          placeholder={`이야기를 이어 써 주세요.\n공백 포함 ${CHAPTER_MIN_LENGTH.toLocaleString()}~${CHAPTER_MAX_LENGTH.toLocaleString()}자, 빈 줄로 단락을 나눌 수 있어요.`}
+          placeholder={`이야기를 이어 써 주세요.\n공백 포함 ${CHAPTER_MAX_LENGTH.toLocaleString()}자까지, 빈 줄로 단락을 나눌 수 있어요.`}
           className="chapter-body block min-h-[60vh] w-full resize-y border-0 bg-transparent p-0 text-left placeholder:text-ink-faint/70 focus:outline-none focus-visible:outline-none"
         />
       </Paper>
@@ -156,33 +156,26 @@ export default function ChapterEditor({
   );
 }
 
-/** 글자 수 + 분량 막대 (최소선 표시) */
+/** 글자 수 + 분량 막대 */
 function LengthMeter({ n }: { n: number }) {
-  const tooShort = n < CHAPTER_MIN_LENGTH;
+  const empty = n === 0;
   const tooLong = n > CHAPTER_MAX_LENGTH;
   const pct = Math.min(100, (n / CHAPTER_MAX_LENGTH) * 100);
-  const minPct = (CHAPTER_MIN_LENGTH / CHAPTER_MAX_LENGTH) * 100;
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between text-sm" aria-live="polite">
-        <span className={tooLong ? "text-[#f0a090]" : tooShort ? "text-paper-300" : "text-gold-300"}>
+        <span className={tooLong ? "text-[#f0a090]" : empty ? "text-paper-300" : "text-gold-300"}>
           <strong className="font-serif text-base">{n.toLocaleString()}</strong>자
-          {tooShort && <span className="text-paper-400"> · {(CHAPTER_MIN_LENGTH - n).toLocaleString()}자 더 필요해요</span>}
           {tooLong && <span> · {(n - CHAPTER_MAX_LENGTH).toLocaleString()}자 넘었어요</span>}
-          {!tooShort && !tooLong && <span className="text-paper-400"> · 등록할 수 있어요</span>}
+          {!empty && !tooLong && <span className="text-paper-400"> · 등록할 수 있어요</span>}
         </span>
-        <span className="text-xs text-paper-400/80">
-          {CHAPTER_MIN_LENGTH.toLocaleString()}~{CHAPTER_MAX_LENGTH.toLocaleString()}자
-        </span>
+        <span className="text-xs text-paper-400/80">최대 {CHAPTER_MAX_LENGTH.toLocaleString()}자</span>
       </div>
-      <div className="relative h-1 rounded-full bg-night-700" aria-hidden>
+      <div className="h-1 rounded-full bg-night-700" aria-hidden>
         <div
-          className={`h-full rounded-full transition-[width] duration-300 ${
-            tooLong ? "bg-[#c0533f]" : tooShort ? "bg-paper-400/60" : "bg-gold-400"
-          }`}
+          className={`h-full rounded-full transition-[width] duration-300 ${tooLong ? "bg-[#c0533f]" : "bg-gold-400"}`}
           style={{ width: `${tooLong ? 100 : pct}%` }}
         />
-        <div className="absolute -top-1 h-3 w-px bg-gold-300/70" style={{ left: `${minPct}%` }} />
       </div>
     </div>
   );
